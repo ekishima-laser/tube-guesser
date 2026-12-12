@@ -1,0 +1,103 @@
+import { describe, expect, test } from 'vitest'
+import type { Video, VideoType } from '../../shared/types.ts'
+import { hasDate } from './datedTitle.ts'
+import { listVideos, pickQuestions } from './questions.ts'
+import { maxScores, scoreOf } from './score.ts'
+import { DEFAULT_SETTINGS } from './settings.ts'
+
+const DAY = 24 * 60 * 60 * 1000
+const NOW = Date.parse('2026-01-01T00:00:00Z')
+
+const video = (id: number | string, daysAgo: number, type: VideoType = 'video', title = '') =>
+  ({ id: `${id}`, title, type, publishedAt: new Date(NOW - daysAgo * DAY).toISOString() }) as Video
+
+const many = (count: number) => Array.from({ length: count }, (_, i) => video(i, i))
+
+describe('日付の判定', () => {
+  test.each([
+    '2024/1/2の配信', '2024年1月2日', '2024年の振り返り', '2024年3月', '1月2日の日記', '１月２日',
+    '2024-01-02', '2024.1.2', '20240102 雑談', '24.01.02', '【4/1】お知らせ', '4/1(月)', '2024/03',
+    '1/2/2024', '令和6年', '平成元年', 'Jan 2', 'January 2nd, 2024', 'March 2024', '2 Jan vlog',
+  ])('日付あり: %s', (title) => expect(hasDate(title)).toBe(true))
+
+  test.each([
+    '普通のタイトル', '24/7 lofi radio', '第12回', '3か月続けた結果', '1.5倍速', 'v1.2.3', '100日後',
+    '2000円で買えるもの', '電話番号 0120-123-456', '13/45', 'Maybe 5 reasons', '1/100スケール', '',
+  ])('日付なし: %s', (title) => expect(hasDate(title)).toBe(false))
+})
+
+describe('出題', () => {
+  test('重複なく5問選ぶ', () => {
+    for (let i = 0; i < 200; i++) {
+      const ids = pickQuestions(many(6), { ...DEFAULT_SETTINGS, bias: 'old' })!.map((v) => v.id)
+      expect(new Set(ids).size).toBe(5)
+    }
+  })
+
+  test('候補が5本未満なら出題しない', () => {
+    expect(pickQuestions(many(4), DEFAULT_SETTINGS)).toBeNull()
+    expect(pickQuestions(many(5), DEFAULT_SETTINGS)).toHaveLength(5)
+  })
+
+  test('選んだ種類だけを使う', () => {
+    const videos = [...many(5), video('s', 9, 'short')]
+    const settings = { ...DEFAULT_SETTINGS, types: ['video' as const] }
+    expect(listVideos(videos, settings)).toHaveLength(5)
+    expect(pickQuestions(videos, settings)!.some((v) => v.id === 's')).toBe(false)
+  })
+
+  test('日付を含む動画は出題しないが、リストには残す', () => {
+    const videos = [...many(5), video('d', 9, 'video', '2024/1/2')]
+    const settings = { ...DEFAULT_SETTINGS, excludeDated: true }
+    expect(pickQuestions(videos, settings)!.some((v) => v.id === 'd')).toBe(false)
+    expect(listVideos(videos, settings)).toHaveLength(6)
+  })
+
+  test('最初の動画を必ず、順番を固定せずに出題する', () => {
+    const positions = new Set<number>()
+    for (let i = 0; i < 300; i++) {
+      const picked = pickQuestions(many(100), { ...DEFAULT_SETTINGS, includeFirst: true })!
+      positions.add(picked.findIndex((v) => v.id === '99'))
+    }
+    expect([...positions].sort()).toEqual([0, 1, 2, 3, 4])
+  })
+
+  test.each([
+    ['recent', 0.75],
+    ['even', 0.5],
+    ['old', 0.25],
+  ] as const)('偏り %s では新しい半分が約 %d を占める', (bias, expected) => {
+    let recent = 0
+    for (let i = 0; i < 2000; i++) {
+      const picked = pickQuestions(many(200), { ...DEFAULT_SETTINGS, bias })!
+      recent += picked.filter((v) => Number(v.id) < 100).length
+    }
+    expect(Math.abs(recent / 10_000 - expected)).toBeLessThan(0.04)
+  })
+})
+
+describe('得点', () => {
+  test('満点の合計は常に10,000点で、古い動画ほど高い', () => {
+    const scores = maxScores([30, 365, 1095, 2190, 3650].map((d) => video(d, d)), NOW)
+    expect(scores.reduce((a, b) => a + b)).toBe(10_000)
+    expect([...scores].sort((a, b) => a - b)).toEqual(scores)
+    expect(scores[4] / scores[0]).toBeCloseTo(2, 1)
+
+    for (let i = 0; i < 200; i++) {
+      const random = Array.from({ length: 5 }, (_, n) => video(n, Math.random() * 5000))
+      expect(maxScores(random, NOW).reduce((a, b) => a + b)).toBe(10_000)
+    }
+  })
+
+  test('すべて今投稿された動画でも計算できる', () => {
+    expect(maxScores([0, 0, 0, 0, 0].map((d, i) => video(i, d)), NOW)).toEqual(Array(5).fill(2000))
+  })
+
+  test('基準秒数までは満点で、過ぎると減る', () => {
+    // 400本なら基準は60秒
+    expect(scoreOf(2000, 0, 400)).toBe(2000)
+    expect(scoreOf(2000, 60, 400)).toBe(2000)
+    expect(scoreOf(2000, 61, 400)).toBeLessThan(2000)
+    expect(scoreOf(2000, 120, 400)).toBe(1000)
+  })
+})
