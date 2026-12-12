@@ -1,0 +1,202 @@
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { Video } from '../../shared/types.ts'
+import { formatDate, formatScore, formatSeconds } from '../format.ts'
+import type { Answer, Game } from '../game/game.ts'
+import { scoreOf } from '../game/score.ts'
+
+type Props = {
+  game: Game
+  onQuit: () => void
+  onFinish: (answers: Answer[]) => void
+}
+
+const NO_MISSES: ReadonlySet<string> = new Set()
+
+export function GameScreen({ game, onQuit, onFinish }: Props) {
+  const { list, questions, maxScores } = game
+  const [answers, setAnswers] = useState<Answer[]>([])
+  const [index, setIndex] = useState(0)
+  const [startedAt, setStartedAt] = useState(() => performance.now())
+  const [misses, setMisses] = useState(NO_MISSES)
+  const [oldestFirst, setOldestFirst] = useState(false)
+  const listRef = useRef<HTMLOListElement>(null)
+  const nextRef = useRef<HTMLButtonElement>(null)
+
+  const question = questions[index]
+  const maxScore = maxScores[index]
+  const answer: Answer | undefined = answers[index]
+  const isLast = index === questions.length - 1
+  const sorted = useMemo(() => (oldestFirst ? list.toReversed() : list), [list, oldestFirst])
+
+  const select = useCallback(
+    (id: string) => {
+      if (id !== question.id) {
+        setMisses((current) => new Set(current).add(id))
+        return
+      }
+      const seconds = (performance.now() - startedAt) / 1000
+      setAnswers((current) => [
+        ...current,
+        { seconds, score: scoreOf(maxScore, seconds, list.length) },
+      ])
+    },
+    [question.id, startedAt, maxScore, list.length],
+  )
+
+  const giveUp = () => setAnswers([...answers, { seconds: null, score: 0 }])
+
+  const next = () => {
+    if (isLast) {
+      onFinish(answers)
+      return
+    }
+    setIndex(index + 1)
+    setMisses(NO_MISSES)
+    setStartedAt(performance.now())
+    listRef.current?.scrollTo(0, 0)
+  }
+
+  // 答えが出たら、リスト内の正解の位置を見せる
+  const answered = answer !== undefined
+  useEffect(() => {
+    if (!answered) return
+    listRef.current?.querySelector('[data-state="answer"]')?.scrollIntoView({ block: 'center' })
+    nextRef.current?.focus({ preventScroll: true })
+  }, [answered])
+
+  const changeOrder = (value: boolean) => {
+    setOldestFirst(value)
+    listRef.current?.scrollTo(0, 0)
+  }
+
+  return (
+    <div className="game">
+      <section className="question" aria-label="出題動画">
+        <div className="question-bar">
+          <span>
+            第{index + 1}問<small> / {questions.length}</small>
+          </span>
+          {!answered && <Timer key={index} startedAt={startedAt} />}
+          <button type="button" className="quiet" onClick={onQuit}>
+            やめる
+          </button>
+        </div>
+        <img
+          className="question-thumb"
+          src={`https://i.ytimg.com/vi/${question.id}/hqdefault.jpg`}
+          alt=""
+        />
+        <div className="question-text">
+          <h1>{question.title}</h1>
+          <p>{formatDate(question.publishedAt)}</p>
+        </div>
+
+        <div className="answer" aria-live="polite">
+          {!answer ? (
+            <>
+              <p>{misses.size > 0 ? 'ちがいます。もう一度！' : 'この動画をリストから探そう'}</p>
+              <button type="button" onClick={giveUp}>
+                ギブアップ
+              </button>
+            </>
+          ) : (
+            <>
+              <p>
+                {answer.seconds === null ? (
+                  <strong>正解はここでした</strong>
+                ) : (
+                  <>
+                    <strong>正解！</strong> {formatSeconds(answer.seconds)}
+                  </>
+                )}
+                <span className="points">
+                  +{formatScore(answer.score)}点<small> / {formatScore(maxScore)}</small>
+                </span>
+              </p>
+              <button type="button" className="primary" ref={nextRef} onClick={next}>
+                {isLast ? '結果を見る' : '次の問題'}
+              </button>
+            </>
+          )}
+        </div>
+      </section>
+
+      <section className="list" aria-label="投稿された動画">
+        <div className="list-bar">
+          <span>{list.length}本</span>
+          <div className="order" role="group" aria-label="並び順">
+            <button type="button" aria-pressed={!oldestFirst} onClick={() => changeOrder(false)}>
+              新しい順
+            </button>
+            <button type="button" aria-pressed={oldestFirst} onClick={() => changeOrder(true)}>
+              古い順
+            </button>
+          </div>
+        </div>
+        <ol ref={listRef}>
+          {sorted.map((video) => (
+            <Row
+              key={video.id}
+              video={video}
+              state={
+                answered && video.id === question.id
+                  ? 'answer'
+                  : misses.has(video.id)
+                    ? 'miss'
+                    : undefined
+              }
+              disabled={answered}
+              onSelect={select}
+            />
+          ))}
+        </ol>
+      </section>
+    </div>
+  )
+}
+
+function Timer({ startedAt }: { startedAt: number }) {
+  const [seconds, setSeconds] = useState(0)
+  useEffect(() => {
+    const id = setInterval(
+      () => setSeconds(Math.floor((performance.now() - startedAt) / 1000)),
+      200,
+    )
+    return () => clearInterval(id)
+  }, [startedAt])
+  return (
+    <span className="timer" role="timer">
+      {seconds}秒
+    </span>
+  )
+}
+
+type RowProps = {
+  video: Video
+  state?: 'answer' | 'miss'
+  disabled: boolean
+  onSelect: (id: string) => void
+}
+
+const Row = memo(function Row({ video, state, disabled, onSelect }: RowProps) {
+  return (
+    <li data-state={state}>
+      <button type="button" disabled={disabled} onClick={() => onSelect(video.id)}>
+        <img
+          src={`https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`}
+          alt=""
+          width="320"
+          height="180"
+          loading="lazy"
+        />
+        <span className="row-text">
+          <span className="row-title">{video.title}</span>
+          <span className="row-date">
+            {formatDate(video.publishedAt)}
+            {state && <b>{state === 'answer' ? '正解' : 'ちがう'}</b>}
+          </span>
+        </span>
+      </button>
+    </li>
+  )
+})
