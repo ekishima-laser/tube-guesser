@@ -1,3 +1,6 @@
 {
-  "language": "japanese"
+  "language": "japanese",
+  "permissions": {
+    "deny": ["Read(./.dev.vars*)"]
+  }
 }
