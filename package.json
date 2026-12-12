@@ -5,10 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:api": "wrangler pages dev public --port 8788",
+    "dev:api": "wrangler pages dev public --port 8788 --kv CACHE",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run"
   },
   "dependencies": {
     "react": "^19.3.1",
