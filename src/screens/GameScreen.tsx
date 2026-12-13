@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Video } from '../../shared/types.ts'
 import { formatDate, formatScore, formatSeconds } from '../format.ts'
+import { animateScroll } from '../scroll.ts'
 import type { Answer, Game } from '../game/game.ts'
 import {
   initialReveal,
@@ -20,11 +21,15 @@ type Props = {
   onFinish: (answers: Answer[]) => void
 }
 
+/** 出題の前に、あえて読み込み中を見せる時間 */
+const LOADING_MS = 1000
+
 export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
   const { list, questions, maxScores } = game
   const [answers, setAnswers] = useState<Answer[]>([])
   const [index, setIndex] = useState(0)
   const [startedAt, setStartedAt] = useState(() => performance.now())
+  const [loading, setLoading] = useState(true)
   /** 確認ダイアログで確認中の動画 */
   const [pending, setPending] = useState<Video | null>(null)
   const [pickedId, setPickedId] = useState<string | null>(null)
@@ -32,6 +37,22 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
   const [reveal, setReveal] = useState(() => initialReveal(splitTitle(questions[0].title).length))
   const listRef = useRef<HTMLOListElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
+  const stopScrollRef = useRef(() => {})
+
+  const scrollList = (top: number) => {
+    stopScrollRef.current()
+    if (listRef.current) stopScrollRef.current = animateScroll(listRef.current, top)
+  }
+  useEffect(() => () => stopScrollRef.current(), [])
+
+  // 読み込み中の表示が終わってから、出題とタイムの計測を始める
+  useEffect(() => {
+    const id = setTimeout(() => {
+      setStartedAt(performance.now())
+      setLoading(false)
+    }, LOADING_MS)
+    return () => clearTimeout(id)
+  }, [index])
 
   const question = questions[index]
   const maxScore = maxScores[index]
@@ -69,19 +90,21 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
     setIndex(index + 1)
     setPickedId(null)
     setReveal(initialReveal(splitTitle(questions[index + 1].title).length))
-    setStartedAt(performance.now())
-    listRef.current?.scrollTo(0, 0)
+    setLoading(true)
+    scrollList(0)
   }
 
-  // 答えが出たら、リスト内の正解の位置を見せる
+  // 答えが出たら、正解の動画がリストの一番上に来るまでスクロールする
   const answered = answer !== undefined
   useEffect(() => {
     if (!answered) return
-    listRef.current?.querySelector('[data-state="answer"]')?.scrollIntoView({ block: 'center' })
+    const row = listRef.current?.querySelector<HTMLElement>('[data-state="answer"]')
+    if (row) scrollList(row.offsetTop)
     nextRef.current?.focus({ preventScroll: true })
   }, [answered])
 
   const changeOrder = (value: boolean) => {
+    stopScrollRef.current()
     setOldestFirst(value)
     listRef.current?.scrollTo(0, 0)
   }
@@ -102,7 +125,11 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
       <div className="game">
         <section className="question" aria-label="出題動画">
           {/* 答えた後は、すべての情報を見せる */}
-          {answered || reveal.media === 2 ? (
+          {loading ? (
+            <div className="player loading" role="status" aria-label="読み込み中">
+              <div className="spinner" />
+            </div>
+          ) : answered || reveal.media === 2 ? (
             <Player key={question.id} videoId={question.id} />
           ) : (
             <div className="player">
@@ -121,7 +148,7 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
               </button>
             </div>
           )}
-          <div className="question-text">
+          <div className="question-text" style={loading ? { visibility: 'hidden' } : undefined}>
             <QuestionTitle
               chars={titleChars}
               shown={answered ? titleChars.length : reveal.title}
@@ -192,7 +219,7 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
                         ? 'miss'
                         : undefined
                 }
-                disabled={answered}
+                disabled={answered || loading}
                 onSelect={select}
               />
             ))}
