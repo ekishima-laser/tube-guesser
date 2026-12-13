@@ -3,6 +3,7 @@ import type { Channel } from '../../shared/types.ts'
 import { fetchChannel } from '../api.ts'
 import { loadRecent } from '../recent.ts'
 import { ChannelLabel } from './ChannelLabel.tsx'
+import { SearchIcon } from './icons.tsx'
 
 type Props = { initialQuery: string; onChoose: (channel: Channel) => void }
 
@@ -41,61 +42,68 @@ export function Home({ initialQuery, onChoose }: Props) {
   }
 
   return (
-    <>
-      <section className="intro">
-        <h1>その動画、いつ投稿された？</h1>
-        <p>出題された動画を、チャンネルの投稿リストの中から見つけるゲームです。全5問。</p>
-      </section>
-
-      <form className="search" onSubmit={submit}>
-        <label htmlFor="query">遊びたいチャンネル</label>
-        <div className="search-row">
-          <input
-            id="query"
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            placeholder="@ハンドル または URL"
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-          />
-          <button type="submit" className="primary" disabled={lookup.state === 'loading'}>
-            探す
-          </button>
-        </div>
-        <p className="hint">動画のURLを貼り付けると、その動画のチャンネルで遊べます。</p>
-        <p className="hint">
-          <a href="/terms" target="_blank">
-            利用規約
-          </a>
-          と
-          <a href="/privacy" target="_blank">
-            プライバシーポリシー
-          </a>
-          に同意のうえ、ご利用ください。
-        </p>
-      </form>
-
-      <div aria-live="polite">
-        {lookup.state === 'loading' && <p className="notice">チャンネルを探しています…</p>}
-        {lookup.state === 'error' && <p className="notice error">{lookup.message}</p>}
-        {lookup.state === 'found' && (
-          <section className="card confirm">
-            <ChannelLabel channel={lookup.channel} />
-            <button type="button" className="primary" onClick={() => onChoose(lookup.channel)}>
-              このチャンネルで遊ぶ
+    <div className="home">
+      <div className="home-main">
+        <form className="search" onSubmit={submit}>
+          <label htmlFor="query" className="visually-hidden">
+            遊びたいチャンネル
+          </label>
+          <div className="search-row">
+            <div className="search-field">
+              <SearchIcon />
+              <input
+                id="query"
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+                placeholder="遊びたいチャンネルの @ハンドル または URL"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+              />
+            </div>
+            <button type="submit" className="primary" disabled={lookup.state === 'loading'}>
+              探す
             </button>
-          </section>
-        )}
+          </div>
+          <p className="hint">動画のURLを貼り付けると、その動画のチャンネルで遊べます。</p>
+          <p className="hint">
+            <a href="/terms" target="_blank">
+              利用規約
+            </a>
+            と
+            <a href="/privacy" target="_blank">
+              プライバシーポリシー
+            </a>
+            に同意のうえ、ご利用ください。
+          </p>
+        </form>
+
+        <div aria-live="polite">
+          {lookup.state === 'loading' && (
+            <p className="notice loading">
+              <span className="spinner" />
+              チャンネルを探しています…
+            </p>
+          )}
+          {lookup.state === 'error' && <p className="notice error">{lookup.message}</p>}
+          {lookup.state === 'found' && (
+            <section className="found">
+              <ChannelLabel channel={lookup.channel} />
+              <button type="button" className="primary" onClick={() => onChoose(lookup.channel)}>
+                このチャンネルで遊ぶ
+              </button>
+            </section>
+          )}
+        </div>
       </div>
 
       {recent.length > 0 && (
-        <section>
+        <section className="home-side">
           <h2>最近遊んだチャンネル</h2>
-          <ul className="recent">
+          <ul className="link-list recent">
             {recent.map((channel) => (
               <li key={channel.id}>
-                <button type="button" className="card" onClick={() => onChoose(channel)}>
+                <button type="button" className="link-item" onClick={() => onChoose(channel)}>
                   <ChannelLabel channel={channel} />
                 </button>
               </li>
@@ -103,6 +111,6 @@ export function Home({ initialQuery, onChoose }: Props) {
           </ul>
         </section>
       )}
-    </>
+    </div>
   )
 }
