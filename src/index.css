@@ -118,20 +118,21 @@ button:disabled {
 
 /* 共通ページ */
 
+/* ヘッダーとフッターはゲーム画面と同じ幅、本文は読みやすい幅にする */
 .page {
   display: flex;
   flex-direction: column;
-  width: min(100%, 720px);
+  width: min(100%, 1400px);
   min-height: 100dvh;
   margin: 0 auto;
-  padding: 0 1rem;
+  padding: 0 1.5rem;
 }
 
 .site-header {
   display: flex;
   align-items: center;
   gap: 1rem;
-  padding: 0.75rem 0;
+  padding: 0.25rem 0;
 }
 
 .site-header .quiet {
@@ -171,6 +172,8 @@ main {
   flex: 1;
   flex-direction: column;
   gap: 1.5rem;
+  width: min(100%, 720px);
+  margin: 0 auto;
   padding: 1rem 0 3rem;
 }
 
@@ -186,7 +189,11 @@ main h2 {
 }
 
 .site-footer {
-  padding: 1rem 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.25rem;
+  padding: 0.5rem 0;
   border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 0.8125rem;
@@ -385,26 +392,17 @@ legend {
 
 /* ヘッダーとフッターを含めて画面の高さに収め、リストだけをスクロールする */
 .page-game {
-  width: min(100%, 1400px);
   height: 100dvh;
   min-height: 0;
-  padding: 0 1.5rem;
-}
-
-.page-game .site-header {
-  padding: 0.25rem 0;
 }
 
 .page-game main {
+  width: 100%;
   min-height: 0;
   padding: 0.5rem 0 0;
 }
 
 .page-game .site-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 1.25rem;
   padding: 0;
 }
 
@@ -887,7 +885,7 @@ a.player > span {
 }
 
 @media (max-width: 760px) {
-  .page-game {
+  .page {
     padding: 0 0.75rem;
   }
 
