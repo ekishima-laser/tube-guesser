@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Video } from '../../shared/types.ts'
 import { formatDate, formatScore, formatSeconds } from '../format.ts'
 import { animateScroll } from '../scroll.ts'
@@ -13,6 +13,7 @@ import {
 import { missRatio, scoreOf } from '../game/score.ts'
 import { Page } from './Page.tsx'
 import { LargeThumbnail, Player } from './Player.tsx'
+import { VideoList } from './VideoList.tsx'
 
 type Props = {
   game: Game
@@ -39,9 +40,9 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
   const nextRef = useRef<HTMLButtonElement>(null)
   const stopScrollRef = useRef(() => {})
 
-  const scrollList = (top: number) => {
+  const scrollList = (top: number, duration?: number) => {
     stopScrollRef.current()
-    if (listRef.current) stopScrollRef.current = animateScroll(listRef.current, top)
+    if (listRef.current) stopScrollRef.current = animateScroll(listRef.current, top, duration)
   }
   useEffect(() => () => stopScrollRef.current(), [])
 
@@ -194,36 +195,28 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
         </section>
 
         <section className="list" aria-label="投稿された動画">
-          <div className="list-bar">
-            <span className="list-count">{list.length}本</span>
-            <div className="order" role="group" aria-label="並び順">
-              <button type="button" aria-pressed={!oldestFirst} onClick={() => changeOrder(false)}>
-                新しい順
-              </button>
-              <button type="button" aria-pressed={oldestFirst} onClick={() => changeOrder(true)}>
-                古い順
-              </button>
-            </div>
-          </div>
-          <ol ref={listRef}>
-            {sorted.map((video) => (
-              <Row
-                key={video.id}
-                video={video}
-                state={
-                  !answered
-                    ? undefined
-                    : video.id === question.id
-                      ? 'answer'
-                      : video.id === pickedId
-                        ? 'miss'
-                        : undefined
-                }
-                disabled={answered || loading}
-                onSelect={select}
-              />
-            ))}
-          </ol>
+          <VideoList
+            key={oldestFirst ? 'oldest' : 'newest'}
+            videos={sorted}
+            oldestFirst={oldestFirst}
+            orderControls={
+              <div className="order" role="group" aria-label="並び順">
+                <button type="button" aria-pressed={!oldestFirst} onClick={() => changeOrder(false)}>
+                  新しい順
+                </button>
+                <button type="button" aria-pressed={oldestFirst} onClick={() => changeOrder(true)}>
+                  古い順
+                </button>
+              </div>
+            }
+            listRef={listRef}
+            answerId={answered ? question.id : undefined}
+            pickedId={answered ? pickedId : undefined}
+            disabled={answered || loading}
+            showNav={!answered && !loading}
+            onSelect={select}
+            onJump={(top) => scrollList(top, 500)}
+          />
         </section>
       </div>
       {pending && (
@@ -300,36 +293,6 @@ function Stats({ time, score, maxScore }: StatsProps) {
     </p>
   )
 }
-
-type RowProps = {
-  video: Video
-  state?: 'answer' | 'miss'
-  disabled: boolean
-  onSelect: (video: Video) => void
-}
-
-const Row = memo(function Row({ video, state, disabled, onSelect }: RowProps) {
-  return (
-    <li data-state={state}>
-      <button type="button" disabled={disabled} onClick={() => onSelect(video)}>
-        <img
-          src={`https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`}
-          alt=""
-          width="320"
-          height="180"
-          loading="lazy"
-        />
-        <span className="row-text">
-          <span className="row-title">{video.title}</span>
-          <span className="row-date">
-            {formatDate(video.publishedAt)}
-            {state && <b>{state === 'answer' ? '正解' : 'あなたの回答'}</b>}
-          </span>
-        </span>
-      </button>
-    </li>
-  )
-})
 
 type ConfirmDialogProps = { video: Video; onConfirm: () => void; onCancel: () => void }
 

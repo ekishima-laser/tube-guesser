@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { Video, VideoType } from '../../shared/types.ts'
 import { hasDate } from './datedTitle.ts'
+import { groupByMonth, monthTarget, yearTarget } from './months.ts'
 import { initialReveal, nextTitle, revealPenalty, splitTitle } from './reveal.ts'
 import { listVideos, pickQuestions } from './questions.ts'
 import { maxScores, missRatio, scoreOf } from './score.ts'
@@ -136,5 +137,42 @@ describe('情報の表示', () => {
     expect(revealPenalty({ media: 2, title: 40 }, 40)).toBeCloseTo(0.5)
     // 5文字以下のタイトルは最初からすべて見える
     expect(revealPenalty({ media: 0, title: 3 }, 3)).toBe(0)
+  })
+})
+
+describe('年月での移動', () => {
+  // 新しい順: 2025/5, 2025/1, 2024/4, 2024/3, 2024/2, 2023/12, 2023/3
+  const months: [number, number][] = [
+    [2025, 5], [2025, 1], [2024, 4], [2024, 3], [2024, 2], [2023, 12], [2023, 3],
+  ]
+  const videos = months.flatMap(([y, m], i) =>
+    [10, 5].map((d) => ({
+      id: `${i}-${d}`,
+      title: '',
+      publishedAt: new Date(y, m - 1, d).toISOString(),
+      type: 'video' as const,
+    })),
+  )
+  const groups = groupByMonth(videos)
+
+  test('並び順のまま年月ごとにまとめる', () => {
+    expect(groups.map((g) => [g.year, g.month, g.start])).toEqual(
+      months.map(([y, m], i) => [y, m, i * 2]),
+    )
+  })
+
+  test('隣の月へ移る', () => {
+    expect(monthTarget(groups, 3, -1)).toBe(2)
+    expect(monthTarget(groups, 3, 1)).toBe(4)
+    expect(monthTarget(groups, 0, -1)).toBeNull()
+    expect(monthTarget(groups, 6, 1)).toBeNull()
+  })
+
+  test('隣の年の、今の月に最も近い月へ移る', () => {
+    // 2024年3月から
+    expect(groups[yearTarget(groups, 3, -1)!]).toMatchObject({ year: 2025, month: 1 })
+    expect(groups[yearTarget(groups, 3, 1)!]).toMatchObject({ year: 2023, month: 3 })
+    // 2025年5月から先頭側には年がない
+    expect(yearTarget(groups, 0, -1)).toBeNull()
   })
 })
