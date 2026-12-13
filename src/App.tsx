@@ -5,6 +5,7 @@ import { DEFAULT_SETTINGS } from './game/settings.ts'
 import { saveRecent } from './recent.ts'
 import { GameScreen } from './screens/GameScreen.tsx'
 import { Home } from './screens/Home.tsx'
+import { Page } from './screens/Page.tsx'
 import { Result } from './screens/Result.tsx'
 import { Setup } from './screens/Setup.tsx'
 import { channelPath } from './share.ts'
@@ -60,43 +61,29 @@ function App() {
   }
 
   return (
-    <div className="page">
-      <header className="site-header">
-        <button type="button" className="logo" onClick={goHome}>
-          つべげっさー
-        </button>
-      </header>
-      <main>
-        {screen.name === 'home' && (
-          <Home key={screen.query} initialQuery={screen.query} onChoose={choose} />
-        )}
-        {screen.name === 'setup' && (
-          <Setup
-            channel={screen.channel}
-            settings={settings}
-            onChange={setSettings}
-            onStart={(videos) => start(screen.channel, videos)}
-          />
-        )}
-        {screen.name === 'result' && (
-          <Result
-            channel={screen.channel}
-            game={screen.game}
-            answers={screen.answers}
-            onRetry={() => start(screen.channel, screen.videos)}
-            onSettings={() => setScreen({ name: 'setup', channel: screen.channel })}
-            onHome={goHome}
-          />
-        )}
-      </main>
-      <footer className="site-footer">
-        動画の情報は{' '}
-        <a href="https://www.youtube.com/" target="_blank" rel="noreferrer">
-          YouTube
-        </a>{' '}
-        から取得しています。当サイトはYouTubeの公式サービスではありません。
-      </footer>
-    </div>
+    <Page onLogo={goHome}>
+      {screen.name === 'home' && (
+        <Home key={screen.query} initialQuery={screen.query} onChoose={choose} />
+      )}
+      {screen.name === 'setup' && (
+        <Setup
+          channel={screen.channel}
+          settings={settings}
+          onChange={setSettings}
+          onStart={(videos) => start(screen.channel, videos)}
+        />
+      )}
+      {screen.name === 'result' && (
+        <Result
+          channel={screen.channel}
+          game={screen.game}
+          answers={screen.answers}
+          onRetry={() => start(screen.channel, screen.videos)}
+          onSettings={() => setScreen({ name: 'setup', channel: screen.channel })}
+          onHome={goHome}
+        />
+      )}
+    </Page>
   )
 }
 

@@ -3,6 +3,7 @@ import type { Video } from '../../shared/types.ts'
 import { formatDate, formatScore, formatSeconds } from '../format.ts'
 import type { Answer, Game } from '../game/game.ts'
 import { scoreOf } from '../game/score.ts'
+import { YouTubeLogo } from './YouTubeLogo.tsx'
 
 type Props = {
   game: Game
@@ -94,7 +95,7 @@ export function GameScreen({ game, onQuit, onFinish }: Props) {
         <div className="answer" aria-live="polite">
           {!answer ? (
             <>
-              <p>{misses.size > 0 ? 'ちがいます。もう一度！' : 'この動画をリストから探そう'}</p>
+              <p>{misses.size > 0 ? 'ちがいます。もう一度！' : 'リストから探そう'}</p>
               <button type="button" onClick={giveUp}>
                 ギブアップ
               </button>
@@ -123,7 +124,8 @@ export function GameScreen({ game, onQuit, onFinish }: Props) {
 
       <section className="list" aria-label="投稿された動画">
         <div className="list-bar">
-          <span>{list.length}本</span>
+          <span className="list-count">{list.length}本</span>
+          <YouTubeLogo />
           <div className="order" role="group" aria-label="並び順">
             <button type="button" aria-pressed={!oldestFirst} onClick={() => changeOrder(false)}>
               新しい順

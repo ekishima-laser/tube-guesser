@@ -64,6 +64,16 @@ export function Home({ initialQuery, onChoose }: Props) {
           </button>
         </div>
         <p className="hint">動画のURLを貼り付けると、その動画のチャンネルで遊べます。</p>
+        <p className="hint">
+          <a href="/terms" target="_blank">
+            利用規約
+          </a>
+          と
+          <a href="/privacy" target="_blank">
+            プライバシーポリシー
+          </a>
+          に同意のうえ、ご利用ください。
+        </p>
       </form>
 
       <div aria-live="polite">

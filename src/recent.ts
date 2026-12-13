@@ -16,14 +16,21 @@ function load(): Entry[] {
   }
 }
 
-export const loadRecent = () => load().map((e) => e.channel)
-
-export function saveRecent(channel: Channel) {
-  const others = load().filter((e) => e.channel.id !== channel.id)
-  const entries = [{ channel, savedAt: Date.now() }, ...others].slice(0, LIMIT)
+function store(entries: Entry[]) {
   try {
     localStorage.setItem(KEY, JSON.stringify(entries))
   } catch {
     // 保存できない環境では履歴なしで動かす
   }
+}
+
+export function loadRecent(): Channel[] {
+  const entries = load()
+  store(entries) // 期限切れの履歴を端末から消す
+  return entries.map((e) => e.channel)
+}
+
+export function saveRecent(channel: Channel) {
+  const others = load().filter((e) => e.channel.id !== channel.id)
+  store([{ channel, savedAt: Date.now() }, ...others].slice(0, LIMIT))
 }
