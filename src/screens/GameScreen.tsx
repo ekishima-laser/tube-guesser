@@ -3,18 +3,19 @@ import type { Video } from '../../shared/types.ts'
 import { formatDate, formatScore, formatSeconds } from '../format.ts'
 import type { Answer, Game } from '../game/game.ts'
 import { scoreOf } from '../game/score.ts'
+import { Page } from './Page.tsx'
 import { Player } from './Player.tsx'
-import { YouTubeLogo } from './YouTubeLogo.tsx'
 
 type Props = {
   game: Game
+  onHome: () => void
   onQuit: () => void
   onFinish: (answers: Answer[]) => void
 }
 
 const NO_MISSES: ReadonlySet<string> = new Set()
 
-export function GameScreen({ game, onQuit, onFinish }: Props) {
+export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
   const { list, questions, maxScores } = game
   const [answers, setAnswers] = useState<Answer[]>([])
   const [index, setIndex] = useState(0)
@@ -71,102 +72,125 @@ export function GameScreen({ game, onQuit, onFinish }: Props) {
     listRef.current?.scrollTo(0, 0)
   }
 
+  const headerEnd = (
+    <>
+      <span className="progress">
+        第{index + 1}問<small> / {questions.length}</small>
+      </span>
+      <button type="button" className="quiet" onClick={onQuit}>
+        やめる
+      </button>
+    </>
+  )
+
   return (
-    <div className="game">
-      <section className="question" aria-label="出題動画">
-        <div className="question-bar">
-          <span>
-            第{index + 1}問<small> / {questions.length}</small>
-          </span>
-          {!answered && <Timer key={index} startedAt={startedAt} />}
-          <button type="button" className="quiet" onClick={onQuit}>
-            やめる
-          </button>
-        </div>
-        <Player key={question.id} videoId={question.id} />
-        <div className="question-text">
-          <h1>{question.title}</h1>
-          <p>{formatDate(question.publishedAt)}</p>
-        </div>
-
-        <div className="answer" aria-live="polite">
-          {!answer ? (
-            <>
-              <p>{misses.size > 0 ? 'ちがいます。もう一度！' : 'リストから探そう'}</p>
-              <button type="button" onClick={giveUp}>
-                ギブアップ
-              </button>
-            </>
-          ) : (
-            <>
-              <p>
-                {answer.seconds === null ? (
-                  <strong>正解はここでした</strong>
-                ) : (
-                  <>
-                    <strong>正解！</strong> {formatSeconds(answer.seconds)}
-                  </>
-                )}
-                <span className="points">
-                  +{formatScore(answer.score)}点<small> / {formatScore(maxScore)}</small>
-                </span>
-              </p>
-              <button type="button" className="primary" ref={nextRef} onClick={next}>
-                {isLast ? '結果を見る' : '次の問題'}
-              </button>
-            </>
-          )}
-        </div>
-      </section>
-
-      <section className="list" aria-label="投稿された動画">
-        <div className="list-bar">
-          <span className="list-count">{list.length}本</span>
-          <YouTubeLogo />
-          <div className="order" role="group" aria-label="並び順">
-            <button type="button" aria-pressed={!oldestFirst} onClick={() => changeOrder(false)}>
-              新しい順
-            </button>
-            <button type="button" aria-pressed={oldestFirst} onClick={() => changeOrder(true)}>
-              古い順
-            </button>
+    <Page game onLogo={onHome} headerEnd={headerEnd}>
+      <div className="game">
+        <section className="question" aria-label="出題動画">
+          <Player key={question.id} videoId={question.id} />
+          <div className="question-text">
+            <h1>{question.title}</h1>
+            {answer ? (
+              <Stats
+                time={answer.seconds === null ? 'ギブアップ' : formatSeconds(answer.seconds)}
+                score={answer.score}
+                maxScore={maxScore}
+              />
+            ) : (
+              <LiveStats
+                key={index}
+                startedAt={startedAt}
+                maxScore={maxScore}
+                listLength={list.length}
+              />
+            )}
           </div>
-        </div>
-        <ol ref={listRef}>
-          {sorted.map((video) => (
-            <Row
-              key={video.id}
-              video={video}
-              state={
-                answered && video.id === question.id
-                  ? 'answer'
-                  : misses.has(video.id)
-                    ? 'miss'
-                    : undefined
-              }
-              disabled={answered}
-              onSelect={select}
-            />
-          ))}
-        </ol>
-      </section>
-    </div>
+
+          <div className="answer" aria-live="polite">
+            {!answer ? (
+              <>
+                <p>{misses.size > 0 ? 'ちがいます。もう一度！' : 'リストから探そう'}</p>
+                <button type="button" onClick={giveUp}>
+                  ギブアップ
+                </button>
+              </>
+            ) : (
+              <>
+                <p>
+                  <strong>{answer.seconds === null ? '正解はここでした' : '正解！'}</strong>
+                </p>
+                <button type="button" className="primary" ref={nextRef} onClick={next}>
+                  {isLast ? '結果を見る' : '次の問題'}
+                </button>
+              </>
+            )}
+          </div>
+        </section>
+
+        <section className="list" aria-label="投稿された動画">
+          <div className="list-bar">
+            <span className="list-count">{list.length}本</span>
+            <div className="order" role="group" aria-label="並び順">
+              <button type="button" aria-pressed={!oldestFirst} onClick={() => changeOrder(false)}>
+                新しい順
+              </button>
+              <button type="button" aria-pressed={oldestFirst} onClick={() => changeOrder(true)}>
+                古い順
+              </button>
+            </div>
+          </div>
+          <ol ref={listRef}>
+            {sorted.map((video) => (
+              <Row
+                key={video.id}
+                video={video}
+                state={
+                  answered && video.id === question.id
+                    ? 'answer'
+                    : misses.has(video.id)
+                      ? 'miss'
+                      : undefined
+                }
+                disabled={answered}
+                onSelect={select}
+              />
+            ))}
+          </ol>
+        </section>
+      </div>
+    </Page>
   )
 }
 
-function Timer({ startedAt }: { startedAt: number }) {
+type LiveStatsProps = { startedAt: number; maxScore: number; listLength: number }
+
+/** 経過秒数と、今答えた場合の得点 */
+function LiveStats({ startedAt, maxScore, listLength }: LiveStatsProps) {
   const [seconds, setSeconds] = useState(0)
   useEffect(() => {
-    const id = setInterval(
-      () => setSeconds(Math.floor((performance.now() - startedAt) / 1000)),
-      200,
-    )
+    const id = setInterval(() => setSeconds((performance.now() - startedAt) / 1000), 100)
     return () => clearInterval(id)
   }, [startedAt])
   return (
-    <span className="timer" role="timer">
-      {seconds}秒
-    </span>
+    <Stats
+      time={`${Math.floor(seconds)}秒`}
+      score={scoreOf(maxScore, seconds, listLength)}
+      maxScore={maxScore}
+    />
+  )
+}
+
+type StatsProps = { time: string; score: number; maxScore: number }
+
+function Stats({ time, score, maxScore }: StatsProps) {
+  return (
+    <p className="stats">
+      <span>{time}</span>
+      <span>
+        得点 {formatScore(score)}
+        <small> / {formatScore(maxScore)}</small>
+      </span>
+    </p>
   )
 }
 

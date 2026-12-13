@@ -128,7 +128,18 @@ button:disabled {
 }
 
 .site-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
   padding: 0.75rem 0;
+}
+
+.site-header .quiet {
+  margin-left: auto;
+}
+
+.progress {
+  font-weight: bold;
 }
 
 .logo {
@@ -372,14 +383,37 @@ legend {
 
 /* ゲーム */
 
-.game {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
-  gap: 1.5rem;
+/* ヘッダーとフッターを含めて画面の高さに収め、リストだけをスクロールする */
+.page-game {
   width: min(100%, 1400px);
   height: 100dvh;
-  margin: 0 auto;
-  padding: 1rem 1.5rem 0;
+  min-height: 0;
+  padding: 0 1.5rem;
+}
+
+.page-game .site-header {
+  padding: 0.25rem 0;
+}
+
+.page-game main {
+  min-height: 0;
+  padding: 0.5rem 0 0;
+}
+
+.page-game .site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.25rem;
+  padding: 0;
+}
+
+.game {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
+  gap: 1.5rem;
+  min-height: 0;
 }
 
 .question {
@@ -389,21 +423,6 @@ legend {
   min-height: 0;
   padding-bottom: 1rem;
   overflow-y: auto;
-}
-
-.question-bar {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  font-weight: bold;
-}
-
-.question-bar .quiet {
-  margin-left: auto;
-}
-
-.timer {
-  font-variant-numeric: tabular-nums;
 }
 
 .player {
@@ -442,8 +461,16 @@ legend {
   overflow-wrap: anywhere;
 }
 
-.question-text p {
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats > :last-child {
+  margin-left: auto;
 }
 
 .answer {
@@ -456,12 +483,6 @@ legend {
   padding: 0.5rem 0.5rem 0.5rem 1rem;
   border-radius: var(--radius);
   background: var(--surface);
-}
-
-.points {
-  margin-left: 0.75rem;
-  font-weight: bold;
-  font-variant-numeric: tabular-nums;
 }
 
 .list {
@@ -643,11 +664,23 @@ legend {
 }
 
 @media (max-width: 760px) {
+  .page-game {
+    padding: 0 0.75rem;
+  }
+
+  .page-game main {
+    padding-top: 0;
+  }
+
+  /* 狭い画面では出典ロゴだけを残す */
+  .page-game .site-footer > :not(.youtube-logo) {
+    display: none;
+  }
+
   .game {
     grid-template-rows: auto minmax(0, 1fr);
     grid-template-columns: minmax(0, 1fr);
     gap: 0.5rem;
-    padding: 0.25rem 0.75rem 0;
   }
 
   .question {
@@ -670,13 +703,14 @@ legend {
     -webkit-line-clamp: 2;
   }
 
-  .question-text p {
+  .stats {
+    gap: 0 1rem;
     font-size: 0.875rem;
   }
 
   .answer {
     flex-wrap: nowrap;
-    min-height: 64px;
+    min-height: 56px;
     line-height: 1.4;
   }
 
@@ -690,16 +724,6 @@ legend {
 
   .order button {
     padding: 0 0.5rem;
-  }
-
-  /* ロゴを優先し、本数は設定画面で表示済みのため省く */
-  .list-count {
-    display: none;
-  }
-
-  .points {
-    display: block;
-    margin-left: 0;
   }
 
   .start {

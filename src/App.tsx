@@ -54,6 +54,7 @@ function App() {
     return (
       <GameScreen
         game={game}
+        onHome={goHome}
         onQuit={() => setScreen({ name: 'setup', channel })}
         onFinish={(answers) => setScreen({ name: 'result', channel, videos, game, answers })}
       />

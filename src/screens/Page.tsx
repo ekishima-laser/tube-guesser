@@ -4,12 +4,16 @@ import { YouTubeLogo } from './YouTubeLogo.tsx'
 type Props = {
   /** 省略するとトップページへのリンクになる */
   onLogo?: () => void
+  /** ヘッダーの右側に置く内容 */
+  headerEnd?: ReactNode
+  /** ゲーム画面。画面の高さに収める */
+  game?: boolean
   children: ReactNode
 }
 
-export function Page({ onLogo, children }: Props) {
+export function Page({ onLogo, headerEnd, game, children }: Props) {
   return (
-    <div className="page">
+    <div className={game ? 'page page-game' : 'page'}>
       <header className="site-header">
         <a
           className="logo"
@@ -24,6 +28,7 @@ export function Page({ onLogo, children }: Props) {
         >
           つべげっさー
         </a>
+        {headerEnd}
       </header>
       <main>{children}</main>
       <footer className="site-footer">
