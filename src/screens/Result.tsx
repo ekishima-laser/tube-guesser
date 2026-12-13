@@ -41,7 +41,7 @@ export function Result({ channel, game, answers, onRetry, onSettings, onHome }: 
 
       <ol className="breakdown">
         {game.questions.map((video, i) => {
-          const { seconds, score, distance } = answers[i]
+          const { seconds, score, distance, penalty } = answers[i]
           return (
             <li key={video.id}>
               <a
@@ -62,6 +62,7 @@ export function Result({ channel, game, answers, onRetry, onSettings, onHome }: 
                   {formatSeconds(seconds)}
                   {distance > 0 && ` ・ ${distance}本ずれ`}
                 </small>
+                {penalty > 0 && <small>ヒント −{Math.round(penalty * 100)}%</small>}
               </p>
             </li>
           )

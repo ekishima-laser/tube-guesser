@@ -38,7 +38,8 @@ export function scoreOf(
   seconds: number,
   listLength: number,
   miss = 0,
+  penalty = 0,
 ): number {
   const grace = graceSeconds(listLength)
-  return Math.round(((maxScore * grace) / Math.max(grace, seconds)) * (1 - miss))
+  return Math.round(((maxScore * grace) / Math.max(grace, seconds)) * (1 - miss) * (1 - penalty))
 }

@@ -38,6 +38,22 @@ function loadApi(): Promise<YT> {
   return api
 }
 
+/**
+ * 大きく表示するサムネイル。高解像度版（1280×720）がない動画は、標準版（480×360）にする。
+ * 高解像度版がないときは、120×90の代わりの画像が返る。
+ */
+export function LargeThumbnail({ videoId }: { videoId: string }) {
+  const [fallback, setFallback] = useState(false)
+  return (
+    <img
+      src={`https://i.ytimg.com/vi/${videoId}/${fallback ? 'hqdefault' : 'maxresdefault'}.jpg`}
+      alt=""
+      onLoad={(event) => event.currentTarget.naturalWidth <= 120 && setFallback(true)}
+      onError={() => setFallback(true)}
+    />
+  )
+}
+
 /** 出題動画の埋め込みプレーヤー。埋め込めない動画はサムネイルとリンクを表示する */
 export function Player({ videoId }: { videoId: string }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -80,7 +96,7 @@ export function Player({ videoId }: { videoId: string }) {
         target="_blank"
         rel="noreferrer"
       >
-        <img src={`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`} alt="" />
+        <LargeThumbnail videoId={videoId} />
         <span>この動画はYouTubeで再生できます</span>
       </a>
     )

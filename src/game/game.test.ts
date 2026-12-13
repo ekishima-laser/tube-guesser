@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { Video, VideoType } from '../../shared/types.ts'
 import { hasDate } from './datedTitle.ts'
+import { initialReveal, nextTitle, revealPenalty, splitTitle } from './reveal.ts'
 import { listVideos, pickQuestions } from './questions.ts'
 import { maxScores, missRatio, scoreOf } from './score.ts'
 import { DEFAULT_SETTINGS } from './settings.ts'
@@ -111,5 +112,29 @@ describe('得点', () => {
     expect(missRatio(10, 5, 101)).toBe(0.5)
     expect(missRatio(10, 55, 101)).toBe(0.5)
     expect(scoreOf(2000, 120, 400, 0.5)).toBe(500)
+    expect(scoreOf(2000, 0, 400, 0.5, 0.2)).toBe(800)
+  })
+})
+
+describe('情報の表示', () => {
+  test('タイトルは5文字から開き、文字数を超えない', () => {
+    expect(initialReveal(40).title).toBe(5)
+    expect(initialReveal(3).title).toBe(3)
+    expect(nextTitle(5, 40, 1)).toBe(6)
+    expect(nextTitle(5, 40, 10)).toBe(15)
+    expect(nextTitle(35, 40, 10)).toBe(40)
+  })
+
+  test('絵文字は1文字として数える', () => {
+    expect(splitTitle('あ👨‍👩‍👧🇯🇵')).toEqual(['あ', '👨‍👩‍👧', '🇯🇵'])
+  })
+
+  test('見えた割合で減点し、すべて開くと50%', () => {
+    expect(revealPenalty(initialReveal(40), 40)).toBe(0)
+    expect(revealPenalty({ media: 1, title: 5 }, 40)).toBeCloseTo(0.1)
+    expect(revealPenalty({ media: 0, title: 22.5 }, 40)).toBeCloseTo(0.15)
+    expect(revealPenalty({ media: 2, title: 40 }, 40)).toBeCloseTo(0.5)
+    // 5文字以下のタイトルは最初からすべて見える
+    expect(revealPenalty({ media: 0, title: 3 }, 3)).toBe(0)
   })
 })

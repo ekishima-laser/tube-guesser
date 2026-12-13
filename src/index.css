@@ -462,6 +462,43 @@ legend {
   overflow-wrap: anywhere;
 }
 
+.question-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.question-title h1 {
+  flex: 1;
+  min-width: 0;
+}
+
+.title-rest {
+  color: var(--muted);
+  white-space: nowrap;
+  font-size: 0.875rem;
+  font-weight: normal;
+}
+
+.question-title button,
+.reveal-media {
+  display: inline-flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.2;
+}
+
+.reveal-media {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  min-width: 9rem;
+  min-height: 52px;
+  font-weight: bold;
+}
+
 .stats {
   display: flex;
   flex-wrap: wrap;
@@ -743,6 +780,20 @@ legend {
     font-size: 1rem;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
+  }
+
+  .question-title {
+    gap: 0.375rem;
+  }
+
+  .question-title button {
+    min-height: 40px;
+    padding: 0 0.5rem;
+    font-size: 0.8125rem;
+  }
+
+  .question-title small {
+    font-size: 0.75rem;
   }
 
   .stats {

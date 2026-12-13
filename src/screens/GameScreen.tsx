@@ -2,9 +2,16 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Video } from '../../shared/types.ts'
 import { formatDate, formatScore, formatSeconds } from '../format.ts'
 import type { Answer, Game } from '../game/game.ts'
+import {
+  initialReveal,
+  nextTitle,
+  revealPenalty,
+  splitTitle,
+  TITLE_STEPS,
+} from '../game/reveal.ts'
 import { missRatio, scoreOf } from '../game/score.ts'
 import { Page } from './Page.tsx'
-import { Player } from './Player.tsx'
+import { LargeThumbnail, Player } from './Player.tsx'
 
 type Props = {
   game: Game
@@ -22,6 +29,7 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
   const [pending, setPending] = useState<Video | null>(null)
   const [pickedId, setPickedId] = useState<string | null>(null)
   const [oldestFirst, setOldestFirst] = useState(false)
+  const [reveal, setReveal] = useState(() => initialReveal(splitTitle(questions[0].title).length))
   const listRef = useRef<HTMLOListElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
 
@@ -30,6 +38,8 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
   const answer: Answer | undefined = answers[index]
   const isLast = index === questions.length - 1
   const sorted = useMemo(() => (oldestFirst ? list.toReversed() : list), [list, oldestFirst])
+  const titleChars = useMemo(() => splitTitle(question.title), [question.title])
+  const penalty = revealPenalty(reveal, titleChars.length)
 
   const select = useCallback((video: Video) => setPending(video), [])
 
@@ -44,8 +54,9 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
       ...answers,
       {
         seconds,
-        score: scoreOf(maxScore, seconds, list.length, miss),
+        score: scoreOf(maxScore, seconds, list.length, miss, penalty),
         distance: Math.abs(pickedIndex - answerIndex),
+        penalty,
       },
     ])
   }
@@ -57,6 +68,7 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
     }
     setIndex(index + 1)
     setPickedId(null)
+    setReveal(initialReveal(splitTitle(questions[index + 1].title).length))
     setStartedAt(performance.now())
     listRef.current?.scrollTo(0, 0)
   }
@@ -89,9 +101,34 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
     <Page game onLogo={onHome} headerEnd={headerEnd}>
       <div className="game">
         <section className="question" aria-label="出題動画">
-          <Player key={question.id} videoId={question.id} />
+          {/* 答えた後は、すべての情報を見せる */}
+          {answered || reveal.media === 2 ? (
+            <Player key={question.id} videoId={question.id} />
+          ) : (
+            <div className="player">
+              {reveal.media === 1 ? (
+                <LargeThumbnail key={question.id} videoId={question.id} />
+              ) : (
+                <img src="/hidden-thumbnail.svg" alt="" />
+              )}
+              <button
+                type="button"
+                className="reveal-media"
+                onClick={() => setReveal({ ...reveal, media: reveal.media === 0 ? 1 : 2 })}
+              >
+                {reveal.media === 0 ? 'サムネイルを見る' : '動画を見る'}
+                <small>−10%</small>
+              </button>
+            </div>
+          )}
           <div className="question-text">
-            <h1>{question.title}</h1>
+            <QuestionTitle
+              chars={titleChars}
+              shown={answered ? titleChars.length : reveal.title}
+              onReveal={(step) =>
+                setReveal({ ...reveal, title: nextTitle(reveal.title, titleChars.length, step) })
+              }
+            />
             {answer ? (
               <Stats
                 time={formatSeconds(answer.seconds)}
@@ -104,6 +141,7 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
                 startedAt={startedAt}
                 maxScore={maxScore}
                 listLength={list.length}
+                penalty={penalty}
               />
             )}
           </div>
@@ -172,10 +210,42 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
   )
 }
 
-type LiveStatsProps = { startedAt: number; maxScore: number; listLength: number }
+type QuestionTitleProps = { chars: string[]; shown: number; onReveal: (step: number) => void }
 
-/** 経過秒数と、今答えた場合の得点 */
-function LiveStats({ startedAt, maxScore, listLength }: LiveStatsProps) {
+function QuestionTitle({ chars, shown, onReveal }: QuestionTitleProps) {
+  const hidden = chars.length - shown
+  const titlePenalty = (title: number) => revealPenalty({ media: 0, title }, chars.length)
+  // 残りが1文字なら、ボタンは1つにする
+  const steps = hidden > 1 ? TITLE_STEPS : TITLE_STEPS.slice(0, 1)
+  return (
+    <div className="question-title">
+      <h1>
+        {chars.slice(0, shown).join('')}
+        {hidden > 0 && <span className="title-rest">…（あと{hidden}文字）</span>}
+      </h1>
+      {hidden > 0 &&
+        steps.map((step) => {
+          const next = nextTitle(shown, chars.length, step)
+          const cost = ((titlePenalty(next) - titlePenalty(shown)) * 100).toFixed(1)
+          return (
+            <button key={step} type="button" onClick={() => onReveal(step)}>
+              {next - shown}文字見る<small>−{cost}%</small>
+            </button>
+          )
+        })}
+    </div>
+  )
+}
+
+type LiveStatsProps = {
+  startedAt: number
+  maxScore: number
+  listLength: number
+  penalty: number
+}
+
+/** 経過秒数と、今正解した場合の得点 */
+function LiveStats({ startedAt, maxScore, listLength, penalty }: LiveStatsProps) {
   const [seconds, setSeconds] = useState(0)
   useEffect(() => {
     const id = setInterval(() => setSeconds((performance.now() - startedAt) / 1000), 100)
@@ -184,7 +254,7 @@ function LiveStats({ startedAt, maxScore, listLength }: LiveStatsProps) {
   return (
     <Stats
       time={`${Math.floor(seconds)}秒`}
-      score={scoreOf(maxScore, seconds, listLength)}
+      score={scoreOf(maxScore, seconds, listLength, 0, penalty)}
       maxScore={maxScore}
     />
   )
