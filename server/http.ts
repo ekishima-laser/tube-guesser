@@ -1,15 +1,18 @@
 import type { ApiErrorCode } from '../shared/types.ts'
-import { YouTubeError } from './youtube.ts'
+import { ServiceError } from './errors.ts'
 
 export type Env = {
   CACHE: KVNamespace
   YOUTUBE_API_KEY: string
+  /** 遊べなくするチャンネルのID（カンマ区切り） */
+  BLOCKED_CHANNELS?: string
 }
 
 const STATUS: Record<ApiErrorCode, number> = {
   invalid_input: 400,
   custom_url: 400,
   not_found: 404,
+  blocked: 403,
   quota_exceeded: 503,
   upstream_error: 502,
 }
@@ -38,6 +41,6 @@ export async function respond(
     return response
   } catch (error) {
     console.error(error instanceof Error ? error.message : error)
-    return errorResponse(error instanceof YouTubeError ? error.code : 'upstream_error')
+    return errorResponse(error instanceof ServiceError ? error.code : 'upstream_error')
   }
 }

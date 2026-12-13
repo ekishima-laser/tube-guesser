@@ -4,6 +4,7 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   invalid_input: '@ハンドル、チャンネルのURL、動画のURLのどれかを入力してください。',
   custom_url: 'この形式のURLには対応していません。「@」で始まるハンドルを入力してください。',
   not_found: 'チャンネルが見つかりませんでした。',
+  blocked: 'このチャンネルでは遊べません。',
   quota_exceeded:
     '新しいチャンネルの受付は、本日分が終了しました。夕方（17時ごろ）に再開します。',
   upstream_error: 'YouTubeからデータを取得できませんでした。少し待ってからもう一度お試しください。',

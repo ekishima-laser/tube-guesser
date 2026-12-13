@@ -1,14 +1,9 @@
-import type { ApiErrorCode, Channel, Video, VideoType } from '../shared/types.ts'
+import type { Channel, Video, VideoType } from '../shared/types.ts'
+import { ServiceError } from './errors.ts'
 
 const ENDPOINT = 'https://www.googleapis.com/youtube/v3/'
 
-export class YouTubeError extends Error {
-  readonly code: ApiErrorCode
-  constructor(code: ApiErrorCode, detail: string) {
-    super(detail)
-    this.code = code
-  }
-}
+export class YouTubeError extends ServiceError {}
 
 export type VideoPage = { videos: Video[]; nextPageToken?: string }
 

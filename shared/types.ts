@@ -26,6 +26,7 @@ export type ApiErrorCode =
   | 'invalid_input'
   | 'custom_url'
   | 'not_found'
+  | 'blocked'
   | 'quota_exceeded'
   | 'upstream_error'
 
