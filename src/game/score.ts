@@ -43,3 +43,31 @@ export function scoreOf(
   const grace = graceSeconds(listLength)
   return Math.round(((maxScore * grace) / Math.max(grace, seconds)) * (1 - miss) * (1 - penalty))
 }
+
+/** 満点から、時間・ずれ・情報表示のそれぞれで減った点数。合計すると満点 − 得点になる */
+export type ScoreBreakdown = {
+  timeLoss: number
+  missLoss: number
+  revealLoss: number
+  score: number
+}
+
+export function scoreBreakdown(
+  maxScore: number,
+  seconds: number,
+  listLength: number,
+  miss = 0,
+  penalty = 0,
+): ScoreBreakdown {
+  const grace = graceSeconds(listLength)
+  const timed = (maxScore * grace) / Math.max(grace, seconds)
+  const afterTime = Math.round(timed)
+  const afterMiss = Math.round(timed * (1 - miss))
+  const score = scoreOf(maxScore, seconds, listLength, miss, penalty)
+  return {
+    timeLoss: maxScore - afterTime,
+    missLoss: afterTime - afterMiss,
+    revealLoss: afterMiss - score,
+    score,
+  }
+}

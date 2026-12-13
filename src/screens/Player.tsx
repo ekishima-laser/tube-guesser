@@ -25,6 +25,8 @@ declare global {
 let api: Promise<YT> | undefined
 
 function loadApi(): Promise<YT> {
+  // 開発中に画面だけ差し替わったときなど、APIを読み込み済みならそれを使う
+  if (window.YT?.Player) return Promise.resolve(window.YT)
   api ??= new Promise<YT>((resolve, reject) => {
     window.onYouTubeIframeAPIReady = () => resolve(window.YT!)
     const script = document.createElement('script')
@@ -42,10 +44,11 @@ function loadApi(): Promise<YT> {
  * 大きく表示するサムネイル。高解像度版（1280×720）がない動画は、標準版（480×360）にする。
  * 高解像度版がないときは、120×90の代わりの画像が返る。
  */
-export function LargeThumbnail({ videoId }: { videoId: string }) {
+export function LargeThumbnail({ videoId, className }: { videoId: string; className?: string }) {
   const [fallback, setFallback] = useState(false)
   return (
     <img
+      className={className}
       src={`https://i.ytimg.com/vi/${videoId}/${fallback ? 'hqdefault' : 'maxresdefault'}.jpg`}
       alt=""
       onLoad={(event) => event.currentTarget.naturalWidth <= 120 && setFallback(true)}

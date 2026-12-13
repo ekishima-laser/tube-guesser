@@ -4,7 +4,7 @@ import { hasDate } from './datedTitle.ts'
 import { groupByMonth, monthTarget, yearTarget } from './months.ts'
 import { initialReveal, nextTitle, revealPenalty, splitTitle } from './reveal.ts'
 import { listVideos, pickQuestions } from './questions.ts'
-import { maxScores, missRatio, scoreOf } from './score.ts'
+import { maxScores, missRatio, scoreBreakdown, scoreOf } from './score.ts'
 import { DEFAULT_SETTINGS } from './settings.ts'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -114,6 +114,21 @@ describe('得点', () => {
     expect(missRatio(10, 55, 101)).toBe(0.5)
     expect(scoreOf(2000, 120, 400, 0.5)).toBe(500)
     expect(scoreOf(2000, 0, 400, 0.5, 0.2)).toBe(800)
+  })
+
+  test('減点の内訳は、合計すると満点との差になる', () => {
+    // 400本なら基準は60秒。120秒で半分、ずれで半分、情報表示で20%
+    expect(scoreBreakdown(2000, 120, 400, 0.5, 0.2)).toEqual({
+      timeLoss: 1000,
+      missLoss: 500,
+      revealLoss: 100,
+      score: 400,
+    })
+    for (let i = 0; i < 200; i++) {
+      const b = scoreBreakdown(2347, Math.random() * 300, 818, Math.random(), Math.random() / 2)
+      expect(b.timeLoss + b.missLoss + b.revealLoss + b.score).toBe(2347)
+      expect(Math.min(b.timeLoss, b.missLoss, b.revealLoss)).toBeGreaterThanOrEqual(0)
+    }
   })
 })
 

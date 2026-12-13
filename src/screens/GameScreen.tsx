@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import type { Video } from '../../shared/types.ts'
 import { formatDate, formatScore, formatSeconds } from '../format.ts'
 import { animateScroll } from '../scroll.ts'
@@ -10,7 +10,7 @@ import {
   splitTitle,
   TITLE_STEPS,
 } from '../game/reveal.ts'
-import { missRatio, scoreOf } from '../game/score.ts'
+import { missRatio, scoreBreakdown, scoreOf } from '../game/score.ts'
 import { Page } from './Page.tsx'
 import { LargeThumbnail, Player } from './Player.tsx'
 import { VideoList } from './VideoList.tsx'
@@ -76,6 +76,7 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
         seconds,
         score: scoreOf(maxScore, seconds, list.length, miss, penalty),
         distance: Math.abs(pickedIndex - answerIndex),
+        miss,
         penalty,
       },
     ])
@@ -117,12 +118,21 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
     <Page game onLogo={onHome} headerEnd={headerEnd}>
       <div className="game">
         <section className="question" aria-label="出題動画">
-          {/* 答えた後は、すべての情報を見せる */}
           {loading ? (
             <div className="player loading" role="status" aria-label="読み込み中">
               <div className="spinner" />
             </div>
-          ) : answered || reveal.media === 2 ? (
+          ) : answer ? (
+            <ResultPanel
+              videoId={question.id}
+              answer={answer}
+              maxScore={maxScore}
+              listLength={list.length}
+              nextId={questions[index + 1]?.id}
+              nextRef={nextRef}
+              onNext={next}
+            />
+          ) : reveal.media === 2 ? (
             <Player key={question.id} videoId={question.id} />
           ) : (
             <div className="player">
@@ -141,6 +151,7 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
               </button>
             </div>
           )}
+          {/* 答えた後は、タイトルをすべて見せる */}
           <div className="question-text" style={loading ? { visibility: 'hidden' } : undefined}>
             <QuestionTitle
               chars={titleChars}
@@ -166,24 +177,6 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
             )}
           </div>
 
-          <div className="answer" aria-live="polite">
-            {answer && (
-              <>
-                <p>
-                  {answer.distance === 0 ? (
-                    <strong>正解！</strong>
-                  ) : (
-                    <>
-                      <strong>ざんねん</strong> 正解まで{answer.distance}本
-                    </>
-                  )}
-                </p>
-                <button type="button" className="primary" ref={nextRef} onClick={next}>
-                  {isLast ? '結果を見る' : '次の問題'}
-                </button>
-              </>
-            )}
-          </div>
         </section>
 
         <section className="list" aria-label="投稿された動画">
@@ -207,6 +200,82 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
         />
       )}
     </Page>
+  )
+}
+
+type ResultPanelProps = {
+  videoId: string
+  answer: Answer
+  maxScore: number
+  listLength: number
+  /** 次の問題の動画。最後の問題ではなし */
+  nextId?: string
+  nextRef: RefObject<HTMLButtonElement | null>
+  onNext: () => void
+}
+
+/** 回答後、映像の位置に出す結果 */
+function ResultPanel(props: ResultPanelProps) {
+  const { videoId, answer, maxScore, listLength, nextId, nextRef, onNext } = props
+  const { timeLoss, missLoss, revealLoss, score } = scoreBreakdown(
+    maxScore,
+    answer.seconds,
+    listLength,
+    answer.miss,
+    answer.penalty,
+  )
+  const loss = (points: number) => (points > 0 ? `−${formatScore(points)}` : '0')
+  return (
+    <div className="player result" aria-live="polite">
+      <LargeThumbnail videoId={videoId} />
+      <div className="result-body">
+        <p className="result-head">
+          {answer.distance === 0 ? (
+            '正解！'
+          ) : (
+            <>
+              ざんねん<small>正解まで{answer.distance}本</small>
+            </>
+          )}
+        </p>
+        <dl className="result-rows">
+          <div>
+            <dt>タイム</dt>
+            <dd>{formatSeconds(answer.seconds)}</dd>
+          </div>
+          <div>
+            <dt>タイム減点</dt>
+            <dd>{loss(timeLoss)}</dd>
+          </div>
+          <div>
+            <dt>ずれ減点</dt>
+            <dd>{loss(missLoss)}</dd>
+          </div>
+          <div>
+            <dt>情報表示減点</dt>
+            <dd>{loss(revealLoss)}</dd>
+          </div>
+          <div className="result-gain">
+            <dt>獲得点数</dt>
+            <dd>
+              {formatScore(score)}
+              <small> / {formatScore(maxScore)}</small>
+            </dd>
+          </div>
+        </dl>
+      </div>
+      <LargeThumbnail videoId={videoId} className="result-thumb" />
+      <button type="button" className="primary result-next" ref={nextRef} onClick={onNext}>
+        {nextId && (
+          <img
+            className="blurred"
+            src={`https://i.ytimg.com/vi/${nextId}/mqdefault.jpg`}
+            alt=""
+          />
+        )}
+        <span className="result-next-label">{nextId ? '次の問題へ' : '結果を見る'}</span>
+      </button>
+    </div>
   )
 }
 

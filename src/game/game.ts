@@ -15,6 +15,8 @@ export type Answer = {
   score: number
   /** 答えた動画の、正解からのリスト上の距離。0なら正解 */
   distance: number
+  /** 正解からの離れ具合（0〜1） */
+  miss: number
   /** 情報を開いたことによる減点の割合 */
   penalty: number
 }
