@@ -3,6 +3,7 @@ import type { Video } from '../../shared/types.ts'
 import { formatDate, formatScore, formatSeconds } from '../format.ts'
 import type { Answer, Game } from '../game/game.ts'
 import { scoreOf } from '../game/score.ts'
+import { Player } from './Player.tsx'
 import { YouTubeLogo } from './YouTubeLogo.tsx'
 
 type Props = {
@@ -82,11 +83,7 @@ export function GameScreen({ game, onQuit, onFinish }: Props) {
             やめる
           </button>
         </div>
-        <img
-          className="question-thumb"
-          src={`https://i.ytimg.com/vi/${question.id}/hqdefault.jpg`}
-          alt=""
-        />
+        <Player key={question.id} videoId={question.id} />
         <div className="question-text">
           <h1>{question.title}</h1>
           <p>{formatDate(question.publishedAt)}</p>
