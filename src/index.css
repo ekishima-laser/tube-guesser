@@ -458,6 +458,7 @@ legend {
 .question-text h1 {
   font-size: 1.25rem;
   line-height: 1.4;
+  text-wrap: wrap;
   overflow-wrap: anywhere;
 }
 
@@ -471,6 +472,10 @@ legend {
 
 .stats > :last-child {
   margin-left: auto;
+}
+
+.answer:empty {
+  display: none;
 }
 
 .answer {
@@ -598,6 +603,43 @@ legend {
 
 [data-state='answer'] .row-date {
   color: inherit;
+}
+
+/* 回答の確認 */
+
+.confirm {
+  width: min(100% - 2rem, 440px);
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.confirm::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+
+.confirm > p {
+  font-weight: bold;
+}
+
+.confirm-video {
+  display: flex;
+  gap: 0.625rem;
+  margin: 0.75rem 0 1.25rem;
+}
+
+.confirm-video img {
+  flex: none;
+  width: 128px;
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.confirm .actions {
+  justify-content: flex-end;
 }
 
 /* 結果 */

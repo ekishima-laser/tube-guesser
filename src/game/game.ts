@@ -10,8 +10,12 @@ export type Game = {
   maxScores: number[]
 }
 
-/** seconds が null の問題はギブアップ */
-export type Answer = { seconds: number | null; score: number }
+export type Answer = {
+  seconds: number
+  score: number
+  /** 答えた動画の、正解からのリスト上の距離。0なら正解 */
+  distance: number
+}
 
 export function createGame(videos: Video[], settings: Settings): Game | null {
   const questions = pickQuestions(videos, settings)

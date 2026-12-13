@@ -41,7 +41,7 @@ export function Result({ channel, game, answers, onRetry, onSettings, onHome }: 
 
       <ol className="breakdown">
         {game.questions.map((video, i) => {
-          const { seconds, score } = answers[i]
+          const { seconds, score, distance } = answers[i]
           return (
             <li key={video.id}>
               <a
@@ -58,7 +58,10 @@ export function Result({ channel, game, answers, onRetry, onSettings, onHome }: 
               <p>
                 <strong>{formatScore(score)}点</strong>
                 <small>満点 {formatScore(game.maxScores[i])}</small>
-                <small>{seconds === null ? 'ギブアップ' : formatSeconds(seconds)}</small>
+                <small>
+                  {formatSeconds(seconds)}
+                  {distance > 0 && ` ・ ${distance}本ずれ`}
+                </small>
               </p>
             </li>
           )

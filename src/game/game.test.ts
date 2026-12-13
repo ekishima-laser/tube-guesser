@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import type { Video, VideoType } from '../../shared/types.ts'
 import { hasDate } from './datedTitle.ts'
 import { listVideos, pickQuestions } from './questions.ts'
-import { maxScores, scoreOf } from './score.ts'
+import { maxScores, missRatio, scoreOf } from './score.ts'
 import { DEFAULT_SETTINGS } from './settings.ts'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -99,5 +99,17 @@ describe('得点', () => {
     expect(scoreOf(2000, 60, 400)).toBe(2000)
     expect(scoreOf(2000, 61, 400)).toBeLessThan(2000)
     expect(scoreOf(2000, 120, 400)).toBe(1000)
+  })
+
+  test('正解から離れるほど線形に減り、同じ側の端なら0点', () => {
+    // 101本の50番目が正解
+    expect(missRatio(50, 50, 101)).toBe(0)
+    expect(missRatio(50, 0, 101)).toBe(1)
+    expect(missRatio(50, 100, 101)).toBe(1)
+    expect(missRatio(50, 25, 101)).toBe(0.5)
+    // 正解が新しい側に寄っていても、それぞれの端までで測る
+    expect(missRatio(10, 5, 101)).toBe(0.5)
+    expect(missRatio(10, 55, 101)).toBe(0.5)
+    expect(scoreOf(2000, 120, 400, 0.5)).toBe(500)
   })
 })

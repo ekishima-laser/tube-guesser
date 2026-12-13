@@ -23,7 +23,22 @@ export function maxScores(questions: Video[], now: number): number[] {
 /** 減点が始まるまでの秒数 */
 export const graceSeconds = (listLength: number) => 3 * Math.sqrt(listLength)
 
-export function scoreOf(maxScore: number, seconds: number, listLength: number): number {
+/**
+ * 答えた動画が正解からどれだけ離れているか（0〜1）。リスト上の位置で測る。
+ * 正解は0。正解から見て同じ側の端（最新・最古）の動画は1。
+ */
+export function missRatio(answerIndex: number, pickedIndex: number, listLength: number): number {
+  if (pickedIndex === answerIndex) return 0
+  const span = pickedIndex < answerIndex ? answerIndex : listLength - 1 - answerIndex
+  return Math.abs(pickedIndex - answerIndex) / span
+}
+
+export function scoreOf(
+  maxScore: number,
+  seconds: number,
+  listLength: number,
+  miss = 0,
+): number {
   const grace = graceSeconds(listLength)
-  return Math.round((maxScore * grace) / Math.max(grace, seconds))
+  return Math.round(((maxScore * grace) / Math.max(grace, seconds)) * (1 - miss))
 }

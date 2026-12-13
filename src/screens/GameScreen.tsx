@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Video } from '../../shared/types.ts'
 import { formatDate, formatScore, formatSeconds } from '../format.ts'
 import type { Answer, Game } from '../game/game.ts'
-import { scoreOf } from '../game/score.ts'
+import { missRatio, scoreOf } from '../game/score.ts'
 import { Page } from './Page.tsx'
 import { Player } from './Player.tsx'
 
@@ -13,14 +13,14 @@ type Props = {
   onFinish: (answers: Answer[]) => void
 }
 
-const NO_MISSES: ReadonlySet<string> = new Set()
-
 export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
   const { list, questions, maxScores } = game
   const [answers, setAnswers] = useState<Answer[]>([])
   const [index, setIndex] = useState(0)
   const [startedAt, setStartedAt] = useState(() => performance.now())
-  const [misses, setMisses] = useState(NO_MISSES)
+  /** 確認ダイアログで確認中の動画 */
+  const [pending, setPending] = useState<Video | null>(null)
+  const [pickedId, setPickedId] = useState<string | null>(null)
   const [oldestFirst, setOldestFirst] = useState(false)
   const listRef = useRef<HTMLOListElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
@@ -31,22 +31,24 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
   const isLast = index === questions.length - 1
   const sorted = useMemo(() => (oldestFirst ? list.toReversed() : list), [list, oldestFirst])
 
-  const select = useCallback(
-    (id: string) => {
-      if (id !== question.id) {
-        setMisses((current) => new Set(current).add(id))
-        return
-      }
-      const seconds = (performance.now() - startedAt) / 1000
-      setAnswers((current) => [
-        ...current,
-        { seconds, score: scoreOf(maxScore, seconds, list.length) },
-      ])
-    },
-    [question.id, startedAt, maxScore, list.length],
-  )
+  const select = useCallback((video: Video) => setPending(video), [])
 
-  const giveUp = () => setAnswers([...answers, { seconds: null, score: 0 }])
+  const confirm = (video: Video) => {
+    const seconds = (performance.now() - startedAt) / 1000
+    const answerIndex = list.indexOf(question)
+    const pickedIndex = list.indexOf(video)
+    const miss = missRatio(answerIndex, pickedIndex, list.length)
+    setPending(null)
+    setPickedId(video.id)
+    setAnswers([
+      ...answers,
+      {
+        seconds,
+        score: scoreOf(maxScore, seconds, list.length, miss),
+        distance: Math.abs(pickedIndex - answerIndex),
+      },
+    ])
+  }
 
   const next = () => {
     if (isLast) {
@@ -54,7 +56,7 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
       return
     }
     setIndex(index + 1)
-    setMisses(NO_MISSES)
+    setPickedId(null)
     setStartedAt(performance.now())
     listRef.current?.scrollTo(0, 0)
   }
@@ -92,7 +94,7 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
             <h1>{question.title}</h1>
             {answer ? (
               <Stats
-                time={answer.seconds === null ? 'ギブアップ' : formatSeconds(answer.seconds)}
+                time={formatSeconds(answer.seconds)}
                 score={answer.score}
                 maxScore={maxScore}
               />
@@ -107,17 +109,16 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
           </div>
 
           <div className="answer" aria-live="polite">
-            {!answer ? (
-              <>
-                <p>{misses.size > 0 ? 'ちがいます。もう一度！' : 'リストから探そう'}</p>
-                <button type="button" onClick={giveUp}>
-                  ギブアップ
-                </button>
-              </>
-            ) : (
+            {answer && (
               <>
                 <p>
-                  <strong>{answer.seconds === null ? '正解はここでした' : '正解！'}</strong>
+                  {answer.distance === 0 ? (
+                    <strong>正解！</strong>
+                  ) : (
+                    <>
+                      <strong>ざんねん</strong> 正解まで{answer.distance}本
+                    </>
+                  )}
                 </p>
                 <button type="button" className="primary" ref={nextRef} onClick={next}>
                   {isLast ? '結果を見る' : '次の問題'}
@@ -145,11 +146,13 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
                 key={video.id}
                 video={video}
                 state={
-                  answered && video.id === question.id
-                    ? 'answer'
-                    : misses.has(video.id)
-                      ? 'miss'
-                      : undefined
+                  !answered
+                    ? undefined
+                    : video.id === question.id
+                      ? 'answer'
+                      : video.id === pickedId
+                        ? 'miss'
+                        : undefined
                 }
                 disabled={answered}
                 onSelect={select}
@@ -158,6 +161,13 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
           </ol>
         </section>
       </div>
+      {pending && (
+        <ConfirmDialog
+          video={pending}
+          onConfirm={() => confirm(pending)}
+          onCancel={() => setPending(null)}
+        />
+      )}
     </Page>
   )
 }
@@ -198,13 +208,13 @@ type RowProps = {
   video: Video
   state?: 'answer' | 'miss'
   disabled: boolean
-  onSelect: (id: string) => void
+  onSelect: (video: Video) => void
 }
 
 const Row = memo(function Row({ video, state, disabled, onSelect }: RowProps) {
   return (
     <li data-state={state}>
-      <button type="button" disabled={disabled} onClick={() => onSelect(video.id)}>
+      <button type="button" disabled={disabled} onClick={() => onSelect(video)}>
         <img
           src={`https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`}
           alt=""
@@ -216,10 +226,46 @@ const Row = memo(function Row({ video, state, disabled, onSelect }: RowProps) {
           <span className="row-title">{video.title}</span>
           <span className="row-date">
             {formatDate(video.publishedAt)}
-            {state && <b>{state === 'answer' ? '正解' : 'ちがう'}</b>}
+            {state && <b>{state === 'answer' ? '正解' : 'あなたの回答'}</b>}
           </span>
         </span>
       </button>
     </li>
   )
 })
+
+type ConfirmDialogProps = { video: Video; onConfirm: () => void; onCancel: () => void }
+
+function ConfirmDialog({ video, onConfirm, onCancel }: ConfirmDialogProps) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    ref.current?.showModal()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      className="confirm"
+      aria-labelledby="confirm-title"
+      onClose={onCancel}
+      // 背景を押したら閉じる
+      onClick={(event) => event.target === ref.current && ref.current.close()}
+    >
+      <p id="confirm-title">この動画で答えますか？</p>
+      <div className="confirm-video">
+        <img src={`https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`} alt="" />
+        <span className="row-text">
+          <span className="row-title">{video.title}</span>
+          <span className="row-date">{formatDate(video.publishedAt)}</span>
+        </span>
+      </div>
+      <div className="actions">
+        <button type="button" onClick={() => ref.current?.close()}>
+          キャンセル
+        </button>
+        <button type="button" className="primary" autoFocus onClick={onConfirm}>
+          答える
+        </button>
+      </div>
+    </dialog>
+  )
+}
