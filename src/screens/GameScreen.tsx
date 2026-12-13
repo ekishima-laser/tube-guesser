@@ -34,7 +34,6 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
   /** 確認ダイアログで確認中の動画 */
   const [pending, setPending] = useState<Video | null>(null)
   const [pickedId, setPickedId] = useState<string | null>(null)
-  const [oldestFirst, setOldestFirst] = useState(false)
   const [reveal, setReveal] = useState(() => initialReveal(splitTitle(questions[0].title).length))
   const listRef = useRef<HTMLOListElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
@@ -59,7 +58,6 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
   const maxScore = maxScores[index]
   const answer: Answer | undefined = answers[index]
   const isLast = index === questions.length - 1
-  const sorted = useMemo(() => (oldestFirst ? list.toReversed() : list), [list, oldestFirst])
   const titleChars = useMemo(() => splitTitle(question.title), [question.title])
   const penalty = revealPenalty(reveal, titleChars.length)
 
@@ -103,12 +101,6 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
     if (row) scrollList(row.offsetTop)
     nextRef.current?.focus({ preventScroll: true })
   }, [answered])
-
-  const changeOrder = (value: boolean) => {
-    stopScrollRef.current()
-    setOldestFirst(value)
-    listRef.current?.scrollTo(0, 0)
-  }
 
   const headerEnd = (
     <>
@@ -196,19 +188,7 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
 
         <section className="list" aria-label="投稿された動画">
           <VideoList
-            key={oldestFirst ? 'oldest' : 'newest'}
-            videos={sorted}
-            oldestFirst={oldestFirst}
-            orderControls={
-              <div className="order" role="group" aria-label="並び順">
-                <button type="button" aria-pressed={!oldestFirst} onClick={() => changeOrder(false)}>
-                  新しい順
-                </button>
-                <button type="button" aria-pressed={oldestFirst} onClick={() => changeOrder(true)}>
-                  古い順
-                </button>
-              </div>
-            }
+            videos={list}
             listRef={listRef}
             answerId={answered ? question.id : undefined}
             pickedId={answered ? pickedId : undefined}
@@ -243,16 +223,19 @@ function QuestionTitle({ chars, shown, onReveal }: QuestionTitleProps) {
         {chars.slice(0, shown).join('')}
         {hidden > 0 && <span className="title-rest">…（あと{hidden}文字）</span>}
       </h1>
-      {hidden > 0 &&
-        steps.map((step) => {
-          const next = nextTitle(shown, chars.length, step)
-          const cost = ((titlePenalty(next) - titlePenalty(shown)) * 100).toFixed(1)
-          return (
-            <button key={step} type="button" onClick={() => onReveal(step)}>
-              {next - shown}文字見る<small>−{cost}%</small>
-            </button>
-          )
-        })}
+      {hidden > 0 && (
+        <div className="title-reveal">
+          {steps.map((step) => {
+            const next = nextTitle(shown, chars.length, step)
+            const cost = ((titlePenalty(next) - titlePenalty(shown)) * 100).toFixed(1)
+            return (
+              <button key={step} type="button" onClick={() => onReveal(step)}>
+                {next - shown}文字見る<small>−{cost}%</small>
+              </button>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }

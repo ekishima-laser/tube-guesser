@@ -4,7 +4,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactNode,
   type RefObject,
 } from 'react'
 import type { Video } from '../../shared/types.ts'
@@ -12,11 +11,8 @@ import { formatDate } from '../format.ts'
 import { groupByMonth, monthTarget, yearTarget, type MonthGroup } from '../game/months.ts'
 
 type Props = {
-  /** 表示する順に並べた動画 */
+  /** 新しい順に並べた動画 */
   videos: Video[]
-  oldestFirst: boolean
-  /** リストの上の並び順の切り替え */
-  orderControls: ReactNode
   listRef: RefObject<HTMLOListElement | null>
   answerId?: string
   pickedId?: string | null
@@ -29,10 +25,13 @@ type Props = {
 }
 
 export function VideoList(props: Props) {
-  const { videos, oldestFirst, orderControls, listRef, answerId, pickedId } = props
+  const { videos, listRef, answerId, pickedId } = props
   const { disabled, showNav, onSelect, onJump } = props
   const groups = useMemo(() => groupByMonth(videos), [videos])
   const [current, setCurrent] = useState(0)
+  /** 一番上に見えている動画の位置（0から） */
+  const [position, setPosition] = useState(0)
+  const rowHeightRef = useRef(1)
   /** 末尾までスクロールしていれば、それ以上は進めない */
   const [atEnd, setAtEnd] = useState(false)
   const offsetsRef = useRef<number[]>([])
@@ -42,6 +41,7 @@ export function VideoList(props: Props) {
   useLayoutEffect(() => {
     const firsts = listRef.current?.querySelectorAll<HTMLElement>('[data-month-start]') ?? []
     offsetsRef.current = Array.from(firsts, (row) => row.offsetTop)
+    rowHeightRef.current = firsts[0]?.offsetHeight || 1
   }, [groups, listRef])
 
   const onScroll = () => {
@@ -51,6 +51,7 @@ export function VideoList(props: Props) {
       if (!list) return
       const top = list.scrollTop + 1
       setAtEnd(list.scrollTop >= list.scrollHeight - list.clientHeight - 1)
+      setPosition(Math.min(videos.length - 1, Math.floor(top / rowHeightRef.current)))
       const offsets = offsetsRef.current
       let low = 0
       let high = offsets.length - 1
@@ -70,8 +71,7 @@ export function VideoList(props: Props) {
   const navButtons = (direction: -1 | 1) => {
     if (!groups[current]) return []
     const arrow = direction < 0 ? '↑' : '↓'
-    // リストの先頭側が新しい側か古い側か
-    const word = (direction < 0) === oldestFirst ? '前' : '翌'
+    const word = direction < 0 ? '翌' : '前'
     const blocked = direction > 0 && atEnd
     const year = blocked ? null : yearTarget(groups, current, direction)
     const month = blocked ? null : monthTarget(groups, current, direction)
@@ -91,13 +91,14 @@ export function VideoList(props: Props) {
   return (
     <>
       <div className="list-bar">
-        <span className="list-count">{videos.length}本</span>
         {currentGroup && (
           <span className="list-month">
             {currentGroup.year}年{currentGroup.month}月
           </span>
         )}
-        {orderControls}
+        <span className="list-count">
+          {position + 1}本目<small> / {videos.length}本</small>
+        </span>
       </div>
       <div className="list-body">
         <ol ref={listRef} onScroll={onScroll}>
@@ -114,10 +115,10 @@ export function VideoList(props: Props) {
         </ol>
         {showNav && (
           <>
-            <nav className="month-nav top" aria-label={oldestFirst ? '前の時期へ' : '次の時期へ'}>
+            <nav className="month-nav top" aria-label="新しい時期へ">
               {navButtons(-1)}
             </nav>
-            <nav className="month-nav bottom" aria-label={oldestFirst ? '次の時期へ' : '前の時期へ'}>
+            <nav className="month-nav bottom" aria-label="古い時期へ">
               {navButtons(1)}
             </nav>
           </>
