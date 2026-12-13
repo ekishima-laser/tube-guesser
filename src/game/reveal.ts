@@ -26,9 +26,15 @@ export const TITLE_STEPS = [1, 10] as const
 export const nextTitle = (shown: number, titleLength: number, step: number) =>
   Math.min(titleLength, shown + step)
 
-/** 情報を開いたことによる減点の割合（0〜0.5） */
-export function revealPenalty(reveal: Reveal, titleLength: number): number {
+/** 映像とタイトルを開いたことによる、それぞれの減点の割合 */
+export function revealPenalties(reveal: Reveal, titleLength: number) {
   const initial = Math.min(INITIAL_TITLE, titleLength)
   const title = titleLength > initial ? (reveal.title - initial) / (titleLength - initial) : 0
-  return reveal.media * MEDIA_PENALTY + title * TITLE_PENALTY
+  return { media: reveal.media * MEDIA_PENALTY, title: title * TITLE_PENALTY }
+}
+
+/** 情報を開いたことによる減点の割合（0〜0.5） */
+export function revealPenalty(reveal: Reveal, titleLength: number): number {
+  const { media, title } = revealPenalties(reveal, titleLength)
+  return media + title
 }

@@ -10,8 +10,9 @@ import {
   splitTitle,
   TITLE_STEPS,
 } from '../game/reveal.ts'
-import { missRatio, scoreBreakdown, scoreOf } from '../game/score.ts'
+import { missRatio, scoreOf } from '../game/score.ts'
 import { Page } from './Page.tsx'
+import { ScoreTable } from './ScoreTable.tsx'
 import { LargeThumbnail, Player } from './Player.tsx'
 import { VideoList } from './VideoList.tsx'
 
@@ -37,6 +38,7 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
   const [reveal, setReveal] = useState(() => initialReveal(splitTitle(questions[0].title).length))
   const listRef = useRef<HTMLOListElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
+  const detailsRef = useRef<HTMLDetailsElement>(null)
   const stopScrollRef = useRef(() => {})
 
   const scrollList = (top: number, duration?: number) => {
@@ -77,7 +79,8 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
         score: scoreOf(maxScore, seconds, list.length, miss, penalty),
         distance: Math.abs(pickedIndex - answerIndex),
         miss,
-        penalty,
+        reveal,
+        titleLength: titleChars.length,
       },
     ])
   }
@@ -94,7 +97,7 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
     scrollList(0)
   }
 
-  // 答えが出たら、正解の動画がリストの一番上に来るまでスクロールする
+  // 答えが出たら、出題動画がリストの一番上に来るまでスクロールする
   const answered = answer !== undefined
   useEffect(() => {
     if (!answered) return
@@ -125,9 +128,15 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
           ) : answer ? (
             <ResultPanel
               videoId={question.id}
-              answer={answer}
-              maxScore={maxScore}
-              listLength={list.length}
+              score={answer.score}
+              onDetails={() => {
+                const details = detailsRef.current
+                if (!details) return
+                details.open = true
+                requestAnimationFrame(() =>
+                  details.scrollIntoView({ behavior: 'smooth', block: 'nearest' }),
+                )
+              }}
               nextId={questions[index + 1]?.id}
               nextRef={nextRef}
               onNext={next}
@@ -176,6 +185,18 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
               />
             )}
           </div>
+          {answer && (
+            <details className="score-details" ref={detailsRef}>
+              <summary>得点の詳細</summary>
+              <ScoreTable
+                answer={answer}
+                maxScore={maxScore}
+                baseScore={game.baseScore}
+                listLength={list.length}
+                className="plain"
+              />
+            </details>
+          )}
 
         </section>
 
@@ -205,9 +226,8 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
 
 type ResultPanelProps = {
   videoId: string
-  answer: Answer
-  maxScore: number
-  listLength: number
+  score: number
+  onDetails: () => void
   /** 次の問題の動画。最後の問題ではなし */
   nextId?: string
   nextRef: RefObject<HTMLButtonElement | null>
@@ -216,53 +236,18 @@ type ResultPanelProps = {
 
 /** 回答後、映像の位置に出す結果 */
 function ResultPanel(props: ResultPanelProps) {
-  const { videoId, answer, maxScore, listLength, nextId, nextRef, onNext } = props
-  const { timeLoss, missLoss, revealLoss, score } = scoreBreakdown(
-    maxScore,
-    answer.seconds,
-    listLength,
-    answer.miss,
-    answer.penalty,
-  )
-  const loss = (points: number) => (points > 0 ? `−${formatScore(points)}` : '0')
+  const { videoId, score, onDetails, nextId, nextRef, onNext } = props
   return (
     <div className="player result" aria-live="polite">
       <LargeThumbnail videoId={videoId} />
       <div className="result-body">
-        <p className="result-head">
-          {answer.distance === 0 ? (
-            '正解！'
-          ) : (
-            <>
-              ざんねん<small>正解まで{answer.distance}本</small>
-            </>
-          )}
+        <p className="result-score">
+          <small>獲得点数</small>
+          {formatScore(score)}
         </p>
-        <dl className="result-rows">
-          <div>
-            <dt>タイム</dt>
-            <dd>{formatSeconds(answer.seconds)}</dd>
-          </div>
-          <div>
-            <dt>タイム減点</dt>
-            <dd>{loss(timeLoss)}</dd>
-          </div>
-          <div>
-            <dt>ずれ減点</dt>
-            <dd>{loss(missLoss)}</dd>
-          </div>
-          <div>
-            <dt>情報表示減点</dt>
-            <dd>{loss(revealLoss)}</dd>
-          </div>
-          <div className="result-gain">
-            <dt>獲得点数</dt>
-            <dd>
-              {formatScore(score)}
-              <small> / {formatScore(maxScore)}</small>
-            </dd>
-          </div>
-        </dl>
+        <button type="button" className="result-details" onClick={onDetails}>
+          詳細を見る
+        </button>
       </div>
       <LargeThumbnail videoId={videoId} className="result-thumb" />
       <button type="button" className="primary result-next" ref={nextRef} onClick={onNext}>
@@ -316,7 +301,7 @@ type LiveStatsProps = {
   penalty: number
 }
 
-/** 経過秒数と、今正解した場合の得点 */
+/** 経過秒数と、今ずれなしで答えた場合の得点 */
 function LiveStats({ startedAt, maxScore, listLength, penalty }: LiveStatsProps) {
   const [seconds, setSeconds] = useState(0)
   useEffect(() => {

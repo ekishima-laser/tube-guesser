@@ -62,7 +62,7 @@ function App() {
   }
 
   return (
-    <Page onLogo={goHome}>
+    <Page onLogo={goHome} wide={screen.name === 'result'}>
       {screen.name === 'home' && (
         <Home key={screen.query} initialQuery={screen.query} onChoose={choose} />
       )}

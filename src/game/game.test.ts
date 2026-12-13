@@ -4,7 +4,7 @@ import { hasDate } from './datedTitle.ts'
 import { groupByMonth, monthTarget, yearTarget } from './months.ts'
 import { initialReveal, nextTitle, revealPenalty, splitTitle } from './reveal.ts'
 import { listVideos, pickQuestions } from './questions.ts'
-import { maxScores, missRatio, scoreBreakdown, scoreOf } from './score.ts'
+import { baseScore, maxScores, missRatio, scoreBreakdown, scoreOf } from './score.ts'
 import { DEFAULT_SETTINGS } from './settings.ts'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -91,6 +91,15 @@ describe('得点', () => {
     }
   })
 
+  test('満点は基礎点数とほぼ同じかそれ以上（丸めで1点下回ることがある）', () => {
+    for (let i = 0; i < 200; i++) {
+      const random = Array.from({ length: 5 }, (_, n) => video(n, Math.random() * 5000))
+      const base = baseScore(random, NOW)
+      expect(Math.min(...maxScores(random, NOW))).toBeGreaterThanOrEqual(base - 1)
+      expect(base).toBeGreaterThanOrEqual(1000)
+    }
+  })
+
   test('すべて今投稿された動画でも計算できる', () => {
     expect(maxScores([0, 0, 0, 0, 0].map((d, i) => video(i, d)), NOW)).toEqual(Array(5).fill(2000))
   })
@@ -103,13 +112,13 @@ describe('得点', () => {
     expect(scoreOf(2000, 120, 400)).toBe(1000)
   })
 
-  test('正解から離れるほど線形に減り、同じ側の端なら0点', () => {
-    // 101本の50番目が正解
+  test('出題動画から離れるほど線形に減り、同じ側の端なら0点', () => {
+    // 101本の50番目が出題動画
     expect(missRatio(50, 50, 101)).toBe(0)
     expect(missRatio(50, 0, 101)).toBe(1)
     expect(missRatio(50, 100, 101)).toBe(1)
     expect(missRatio(50, 25, 101)).toBe(0.5)
-    // 正解が新しい側に寄っていても、それぞれの端までで測る
+    // 出題動画が新しい側に寄っていても、それぞれの端までで測る
     expect(missRatio(10, 5, 101)).toBe(0.5)
     expect(missRatio(10, 55, 101)).toBe(0.5)
     expect(scoreOf(2000, 120, 400, 0.5)).toBe(500)
@@ -117,17 +126,19 @@ describe('得点', () => {
   })
 
   test('減点の内訳は、合計すると満点との差になる', () => {
-    // 400本なら基準は60秒。120秒で半分、ずれで半分、情報表示で20%
-    expect(scoreBreakdown(2000, 120, 400, 0.5, 0.2)).toEqual({
+    // 400本なら基準は60秒。120秒で半分、ずれで半分、映像で10%、タイトルで20%
+    expect(scoreBreakdown(2000, 120, 400, 0.5, 0.1, 0.2)).toEqual({
       timeLoss: 1000,
       missLoss: 500,
-      revealLoss: 100,
-      score: 400,
+      mediaLoss: 50,
+      titleLoss: 100,
+      score: 350,
     })
     for (let i = 0; i < 200; i++) {
-      const b = scoreBreakdown(2347, Math.random() * 300, 818, Math.random(), Math.random() / 2)
-      expect(b.timeLoss + b.missLoss + b.revealLoss + b.score).toBe(2347)
-      expect(Math.min(b.timeLoss, b.missLoss, b.revealLoss)).toBeGreaterThanOrEqual(0)
+      const media = [0, 0.1, 0.2][i % 3]
+      const b = scoreBreakdown(2347, Math.random() * 300, 818, Math.random(), media, Math.random() * 0.3)
+      expect(b.timeLoss + b.missLoss + b.mediaLoss + b.titleLoss + b.score).toBe(2347)
+      expect(Math.min(b.timeLoss, b.missLoss, b.mediaLoss, b.titleLoss)).toBeGreaterThanOrEqual(0)
     }
   })
 })

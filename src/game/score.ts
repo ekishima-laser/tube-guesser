@@ -2,12 +2,19 @@ import type { Video } from '../../shared/types.ts'
 
 export const TOTAL_SCORE = 10_000
 
-/** 各問の満点。合計は必ず TOTAL_SCORE になる */
-export function maxScores(questions: Video[], now: number): number[] {
+/** 各問の重み。1に、古さに応じて最大1を足す */
+function weightsOf(questions: Video[], now: number): number[] {
   const ages = questions.map((v) => Math.max(0, now - Date.parse(v.publishedAt)))
   const oldest = Math.max(...ages)
-  const weights = ages.map((age) => 1 + (oldest ? age / oldest : 0))
-  const total = weights.reduce((sum, w) => sum + w, 0)
+  return ages.map((age) => 1 + (oldest ? age / oldest : 0))
+}
+
+const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
+
+/** 各問の満点。合計は必ず TOTAL_SCORE になる */
+export function maxScores(questions: Video[], now: number): number[] {
+  const weights = weightsOf(questions, now)
+  const total = sum(weights)
 
   // 累計を丸めた差を取り、四捨五入のずれで合計が変わらないようにする
   let weightSum = 0
@@ -20,12 +27,16 @@ export function maxScores(questions: Video[], now: number): number[] {
   })
 }
 
+/** 満点のうち、重みの1にあたる点数。5問で共通。満点との差が投稿時期ボーナス */
+export const baseScore = (questions: Video[], now: number) =>
+  Math.floor(TOTAL_SCORE / sum(weightsOf(questions, now)))
+
 /** 減点が始まるまでの秒数 */
 export const graceSeconds = (listLength: number) => 3 * Math.sqrt(listLength)
 
 /**
- * 答えた動画が正解からどれだけ離れているか（0〜1）。リスト上の位置で測る。
- * 正解は0。正解から見て同じ側の端（最新・最古）の動画は1。
+ * 答えた動画が出題動画からどれだけ離れているか（0〜1）。リスト上の位置で測る。
+ * 出題動画そのものは0。出題動画から見て同じ側の端（最新・最古）の動画は1。
  */
 export function missRatio(answerIndex: number, pickedIndex: number, listLength: number): number {
   if (pickedIndex === answerIndex) return 0
@@ -44,11 +55,12 @@ export function scoreOf(
   return Math.round(((maxScore * grace) / Math.max(grace, seconds)) * (1 - miss) * (1 - penalty))
 }
 
-/** 満点から、時間・ずれ・情報表示のそれぞれで減った点数。合計すると満点 − 得点になる */
+/** 満点から、時間・ずれ・映像の表示・タイトルの表示のそれぞれで減った点数。合計すると満点 − 得点になる */
 export type ScoreBreakdown = {
   timeLoss: number
   missLoss: number
-  revealLoss: number
+  mediaLoss: number
+  titleLoss: number
   score: number
 }
 
@@ -57,17 +69,20 @@ export function scoreBreakdown(
   seconds: number,
   listLength: number,
   miss = 0,
-  penalty = 0,
+  mediaPenalty = 0,
+  titlePenalty = 0,
 ): ScoreBreakdown {
   const grace = graceSeconds(listLength)
   const timed = (maxScore * grace) / Math.max(grace, seconds)
   const afterTime = Math.round(timed)
   const afterMiss = Math.round(timed * (1 - miss))
-  const score = scoreOf(maxScore, seconds, listLength, miss, penalty)
+  const afterMedia = Math.round(timed * (1 - miss) * (1 - mediaPenalty))
+  const score = scoreOf(maxScore, seconds, listLength, miss, mediaPenalty + titlePenalty)
   return {
     timeLoss: maxScore - afterTime,
     missLoss: afterTime - afterMiss,
-    revealLoss: afterMiss - score,
+    mediaLoss: afterMiss - afterMedia,
+    titleLoss: afterMedia - score,
     score,
   }
 }

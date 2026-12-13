@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
-export function CopyLink({ url }: { url: string }) {
+type Props = { url: string; className?: string; icon?: ReactNode }
+
+export function CopyLink({ url, className, icon }: Props) {
   const [label, setLabel] = useState('リンクをコピー')
   const copy = () =>
     navigator.clipboard.writeText(url).then(
@@ -8,7 +10,8 @@ export function CopyLink({ url }: { url: string }) {
       () => setLabel('コピーできませんでした'),
     )
   return (
-    <button type="button" onClick={copy} aria-live="polite">
+    <button type="button" className={className} onClick={copy} aria-live="polite">
+      {icon}
       {label}
     </button>
   )

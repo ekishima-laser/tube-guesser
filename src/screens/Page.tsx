@@ -8,12 +8,15 @@ type Props = {
   headerEnd?: ReactNode
   /** ゲーム画面。画面の高さに収める */
   game?: boolean
+  /** 本文を画面の幅いっぱいに使う */
+  wide?: boolean
   children: ReactNode
 }
 
-export function Page({ onLogo, headerEnd, game, children }: Props) {
+export function Page({ onLogo, headerEnd, game, wide, children }: Props) {
+  const className = ['page', game && 'page-game', wide && 'page-wide'].filter(Boolean).join(' ')
   return (
-    <div className={game ? 'page page-game' : 'page'}>
+    <div className={className}>
       <header className="site-header">
         <a
           className="logo"

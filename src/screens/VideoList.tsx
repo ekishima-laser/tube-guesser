@@ -176,7 +176,7 @@ const Row = memo(function Row({ video, monthStart, state, disabled, onSelect }: 
           <span className="row-title">{video.title}</span>
           <span className="row-date">
             {formatDate(video.publishedAt)}
-            {state && <b>{state === 'answer' ? '正解' : 'あなたの回答'}</b>}
+            {state && <b>{state === 'answer' ? '出題動画' : 'あなたの回答'}</b>}
           </span>
         </span>
       </button>
