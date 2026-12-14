@@ -172,29 +172,33 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
               </button>
             </div>
           )}
-          {/* 答えた後は、タイトルをすべて見せる */}
-          <div className="question-text" style={loading ? { visibility: 'hidden' } : undefined}>
-            <QuestionTitle
-              chars={titleChars}
-              shown={answered ? titleChars.length : reveal.title}
-              onReveal={(step) =>
-                setReveal({ ...reveal, title: nextTitle(reveal.title, titleChars.length, step) })
-              }
-            />
-            {answer ? (
-              <Stats
-                time={formatSeconds(answer.seconds)}
-                score={answer.breakdown.score}
+          {loading ? (
+            <QuestionSkeleton />
+          ) : (
+            // 答えた後は、タイトルをすべて見せる
+            <div className="question-text">
+              <QuestionTitle
+                chars={titleChars}
+                shown={answered ? titleChars.length : reveal.title}
+                onReveal={(step) =>
+                  setReveal({ ...reveal, title: nextTitle(reveal.title, titleChars.length, step) })
+                }
               />
-            ) : (
-              <LiveStats
-                key={index}
-                startedAt={startedAt}
-                listLength={list.length}
-                revealLoss={revealLoss}
-              />
-            )}
-          </div>
+              {answer ? (
+                <Stats
+                  time={formatSeconds(answer.seconds)}
+                  score={answer.breakdown.score}
+                />
+              ) : (
+                <LiveStats
+                  key={index}
+                  startedAt={startedAt}
+                  listLength={list.length}
+                  revealLoss={revealLoss}
+                />
+              )}
+            </div>
+          )}
           {answer && (
             <details className="score-details" ref={detailsRef}>
               <summary>得点の詳細</summary>
@@ -303,6 +307,23 @@ function useCountUp(target: number): number {
     return () => cancelAnimationFrame(frame)
   }, [target, reduced])
   return value
+}
+
+/** 読み込み中に、タイトル・ボタン・経過秒数と得点の場所に出す仮の形 */
+function QuestionSkeleton() {
+  return (
+    <div className="question-text skeleton" aria-hidden="true">
+      <div className="skeleton-line" />
+      <div className="title-reveal">
+        <div className="skeleton-button" />
+        <div className="skeleton-button" />
+      </div>
+      <div className="stats">
+        <div className="skeleton-line stat" />
+        <div className="skeleton-line stat" />
+      </div>
+    </div>
+  )
 }
 
 type QuestionTitleProps = { chars: string[]; shown: number; onReveal: (step: number) => void }
