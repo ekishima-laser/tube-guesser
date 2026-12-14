@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react'
 import type { Video } from '../../shared/types.ts'
 import { formatDate, formatScore, formatSeconds } from '../format.ts'
 import { animateScroll } from '../scroll.ts'
@@ -236,13 +244,28 @@ type ResultPanelProps = {
 /** 回答後、映像の位置に出す結果 */
 function ResultPanel(props: ResultPanelProps) {
   const { videoId, score, onDetails, nextId, nextRef, onNext } = props
+  const shownScore = useCountUp(score)
+  const panelRef = useRef<HTMLDivElement>(null)
+  const scoreRef = useRef<HTMLParagraphElement>(null)
+
+  // 点数は最初、表示領域の中央に出してから定位置へ上げる。中央までの距離を測っておく
+  useLayoutEffect(() => {
+    const panel = panelRef.current
+    const scoreEl = scoreRef.current
+    const body = scoreEl?.offsetParent as HTMLElement | null
+    if (!panel || !scoreEl || !body) return
+    const center = body.offsetTop + scoreEl.offsetTop + scoreEl.offsetHeight / 2
+    scoreEl.style.setProperty('--from-y', `${panel.clientHeight / 2 - center}px`)
+  }, [])
+
   return (
-    <div className="player result" aria-live="polite">
+    <div className="player result" aria-live="polite" ref={panelRef}>
       <LargeThumbnail videoId={videoId} />
       <div className="result-body">
-        <p className="result-score">
+        <p className="result-score" ref={scoreRef}>
           <small>獲得点数</small>
-          {formatScore(score)}
+          <span aria-hidden="true">{formatScore(shownScore)}</span>
+          <span className="visually-hidden">{formatScore(score)}点</span>
         </p>
         <button type="button" className="result-details" onClick={onDetails}>
           詳細を見る
@@ -261,6 +284,25 @@ function ResultPanel(props: ResultPanelProps) {
       </button>
     </div>
   )
+}
+
+const COUNT_UP_MS = 800
+
+/** 0から target まで、だんだん遅くなりながら数え上げた値 */
+function useCountUp(target: number): number {
+  const reduced = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)').matches, [])
+  const [value, setValue] = useState(reduced ? target : 0)
+  useEffect(() => {
+    if (reduced) return
+    const start = performance.now()
+    let frame = requestAnimationFrame(function tick(now) {
+      const t = Math.min(1, (now - start) / COUNT_UP_MS)
+      setValue(Math.round(target * (1 - (1 - t) ** 3)))
+      if (t < 1) frame = requestAnimationFrame(tick)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [target, reduced])
+  return value
 }
 
 type QuestionTitleProps = { chars: string[]; shown: number; onReveal: (step: number) => void }
