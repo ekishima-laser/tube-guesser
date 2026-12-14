@@ -241,13 +241,6 @@ main h2 {
   color: var(--muted);
 }
 
-.card {
-  padding: 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-
 .notice.error {
   padding: 0.75rem 1rem;
   border: 1px solid color-mix(in srgb, var(--error) 50%, transparent);
@@ -353,14 +346,6 @@ main h2 {
   font-size: 0.875rem;
 }
 
-.confirm {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
 /* 見つかったチャンネル。結果画面と同じく、大きなアイコンを中央に置く */
 .found {
   display: grid;
@@ -413,49 +398,57 @@ main h2 {
 
 /* 設定 */
 
-.settings {
-  display: grid;
-  gap: 1.25rem;
-}
-
 fieldset {
   min-width: 0;
+  margin: 0;
+  padding: 0;
   border: 0;
 }
 
-legend {
+/* 設定の項目は、結果画面のリンクと同じく一覧の形で並べる */
+.setting-group {
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.setting-group legend {
   margin-bottom: 0.5rem;
   padding: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
   font-weight: bold;
 }
 
-.options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.option {
+.setting-row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  min-height: 44px;
-  padding: 0 0.875rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
+  gap: 0.75rem;
+  min-height: 48px;
+  padding: 0 0.5rem;
+  border-top: 1px solid var(--line);
   cursor: pointer;
 }
 
-.option:has(:checked) {
-  border-color: var(--accent);
+.setting-row:hover {
+  background: var(--surface);
 }
 
-.option input {
+.setting-row small {
+  margin-left: auto;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.setting-row input {
+  flex: none;
   width: 18px;
   height: 18px;
   margin: 0;
   accent-color: var(--accent);
+}
+
+.side-links {
+  margin-top: 1.5rem;
 }
 
 .start {
@@ -1000,8 +993,8 @@ a.player > span {
   }
 }
 
-/* PCでは、画面の幅の20〜40%に左の列、40〜80%に右の列を置く */
-.result-page {
+/* 結果・設定画面。PCでは、画面の幅の20〜40%に左の列、40〜80%に右の列を置く */
+.split {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   gap: 2.5rem;
@@ -1009,49 +1002,49 @@ a.player > span {
   margin: 0 auto;
 }
 
-.result-side {
+.split-side {
   position: sticky;
   top: 1rem;
   align-self: start;
 }
 
-.result-side h1 {
+.split-side h1 {
   font-size: 1rem;
 }
 
 /* チャンネル名は省略せずに折り返す。PCではアイコンを大きくして中央にそろえる */
-.result-side .channel {
+.split-side .channel {
   flex-direction: column;
   text-align: center;
 }
 
-.result-side .channel img {
+.split-side .channel img {
   width: 96px;
   height: 96px;
 }
 
-.result-side .channel-text > * {
+.split-side .channel-text > * {
   overflow: visible;
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
-.result-side .channel-text strong {
+.split-side .channel-text strong {
   font-size: 1.125rem;
 }
 
-.result-side .total {
+.split-side .total {
   text-align: center;
 }
 
-.result-side h2,
-.result-list h2 {
+.split-side h2,
+.split-main h2 {
   margin: 1.5rem 0 0.5rem;
   color: var(--muted);
   font-size: 0.875rem;
 }
 
-.result-list h2 {
+.split-main h2 {
   margin-top: 0;
 }
 
@@ -1274,6 +1267,8 @@ a.player > span {
     gap: 0.375rem;
     padding: 0.5rem 0 0.75rem;
     background: var(--bg);
+    /* 下に固定されたとき、上の項目との境目をぼかす */
+    box-shadow: 0 -0.75rem 0.75rem -0.25rem var(--bg);
   }
 
   .breakdown img {
@@ -1311,27 +1306,27 @@ a.player > span {
     padding-left: 0.75em;
   }
 
-  .result-page {
+  .split {
     grid-template-columns: minmax(0, 1fr);
     gap: 1.5rem;
     width: 100%;
   }
 
-  .result-side {
+  .split-side {
     position: static;
   }
 
-  .result-side .channel {
+  .split-side .channel {
     flex-direction: row;
     text-align: left;
   }
 
-  .result-side .channel img {
+  .split-side .channel img {
     width: 64px;
     height: 64px;
   }
 
-  .result-side .total {
+  .split-side .total {
     text-align: left;
   }
 }

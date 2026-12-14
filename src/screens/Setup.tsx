@@ -6,12 +6,14 @@ import type { Bias, Settings } from '../game/settings.ts'
 import { channelUrl } from '../share.ts'
 import { ChannelLabel } from './ChannelLabel.tsx'
 import { CopyLink } from './CopyLink.tsx'
+import { LinkIcon, SearchIcon } from './icons.tsx'
 
 type Props = {
   channel: Channel
   settings: Settings
   onChange: (settings: Settings) => void
   onStart: (videos: Video[]) => void
+  onHome: () => void
 }
 
 const TYPES: [VideoType, string][] = [
@@ -25,7 +27,7 @@ const BIASES: [Bias, string][] = [
   ['old', '古い動画が多め'],
 ]
 
-export function Setup({ channel, settings, onChange, onStart }: Props) {
+export function Setup({ channel, settings, onChange, onStart, onHome }: Props) {
   const [videos, setVideos] = useState<Video[] | null>(null)
   const [error, setError] = useState('')
 
@@ -51,94 +53,103 @@ export function Setup({ channel, settings, onChange, onStart }: Props) {
   const playable = count >= QUESTION_COUNT
 
   return (
-    <>
-      <section className="card confirm">
-        <ChannelLabel channel={channel} />
-        <CopyLink url={channelUrl(channel)} />
-      </section>
+    <div className="split">
+      <aside className="split-side">
+        <h1>
+          <ChannelLabel channel={channel} />
+        </h1>
+        <ul className="link-list side-links">
+          <li>
+            <CopyLink url={channelUrl(channel)} className="link-item" icon={<LinkIcon />} />
+          </li>
+          <li>
+            <button type="button" className="link-item" onClick={onHome}>
+              <SearchIcon />
+              別のチャンネル
+            </button>
+          </li>
+        </ul>
+      </aside>
 
-      <h1>設定</h1>
-      <div className="settings">
-        <fieldset>
+      <section className="split-main">
+        <h2 className="visually-hidden">設定</h2>
+        <fieldset className="setting-group">
           <legend>出題する種類</legend>
-          <div className="options">
-            {TYPES.map(([type, label]) => (
-              <label key={type} className="option">
-                <input
-                  type="checkbox"
-                  checked={settings.types.includes(type)}
-                  onChange={() => toggleType(type)}
-                />
-                {label}
-                {videos && <small>{videos.filter((v) => v.type === type).length}本</small>}
-              </label>
-            ))}
-          </div>
+          {TYPES.map(([type, label]) => (
+            <label key={type} className="setting-row">
+              <input
+                type="checkbox"
+                checked={settings.types.includes(type)}
+                onChange={() => toggleType(type)}
+              />
+              {label}
+              {videos && <small>{videos.filter((v) => v.type === type).length}本</small>}
+            </label>
+          ))}
         </fieldset>
 
-        <fieldset>
+        <fieldset className="setting-group">
           <legend>出題の偏り</legend>
-          <div className="options">
-            {BIASES.map(([bias, label]) => (
-              <label key={bias} className="option">
-                <input
-                  type="radio"
-                  name="bias"
-                  checked={settings.bias === bias}
-                  onChange={() => set({ bias })}
-                />
-                {label}
-              </label>
-            ))}
-          </div>
+          {BIASES.map(([bias, label]) => (
+            <label key={bias} className="setting-row">
+              <input
+                type="radio"
+                name="bias"
+                checked={settings.bias === bias}
+                onChange={() => set({ bias })}
+              />
+              {label}
+            </label>
+          ))}
         </fieldset>
 
-        <fieldset>
+        <fieldset className="setting-group">
           <legend>その他</legend>
-          <div className="options">
-            <label className="option">
-              <input
-                type="checkbox"
-                checked={settings.includeFirst}
-                onChange={(event) => set({ includeFirst: event.target.checked })}
-              />
-              最初の動画を必ず出題する
-            </label>
-            <label className="option">
-              <input
-                type="checkbox"
-                checked={settings.excludeDated}
-                onChange={(event) => set({ excludeDated: event.target.checked })}
-              />
-              タイトルに日付がある動画を出題しない
-            </label>
-          </div>
+          <label className="setting-row">
+            <input
+              type="checkbox"
+              checked={settings.includeFirst}
+              onChange={(event) => set({ includeFirst: event.target.checked })}
+            />
+            最初の動画を必ず出題する
+          </label>
+          <label className="setting-row">
+            <input
+              type="checkbox"
+              checked={settings.excludeDated}
+              onChange={(event) => set({ excludeDated: event.target.checked })}
+            />
+            タイトルに日付がある動画を出題しない
+          </label>
         </fieldset>
-      </div>
 
-      <div className="start" aria-live="polite">
-        {error ? (
-          <p className="notice error">{error}</p>
-        ) : !videos ? (
-          <p className="notice">動画のリストを集めています…（初めてのチャンネルは数秒かかります）</p>
-        ) : playable ? (
-          <p className="notice">
-            {count}本の中から{QUESTION_COUNT}問出題します。
-          </p>
-        ) : (
-          <p className="notice error">
-            出題できる動画が{count}本です。{QUESTION_COUNT}本以上になるように設定を変えてください。
-          </p>
-        )}
-        <button
-          type="button"
-          className="primary large"
-          disabled={!videos || !playable}
-          onClick={() => videos && onStart(videos)}
-        >
-          スタート
-        </button>
-      </div>
-    </>
+        <div className="start" aria-live="polite">
+          {error ? (
+            <p className="notice error">{error}</p>
+          ) : !videos ? (
+            <p className="notice loading">
+              <span className="spinner" />
+              動画のリストを集めています…（初めてのチャンネルは数秒かかります）
+            </p>
+          ) : playable ? (
+            <p className="notice">
+              {count}本の中から{QUESTION_COUNT}問出題します。
+            </p>
+          ) : (
+            <p className="notice error">
+              出題できる動画が{count}本です。{QUESTION_COUNT}本以上になるように設定を変えてください。
+            </p>
+          )}
+          <button
+            type="button"
+            className="primary large"
+            disabled={!videos || !playable}
+            onClick={() => videos && onStart(videos)}
+          >
+            スタート
+          </button>
+        </div>
+      </section>
+    </div>
   )
 }

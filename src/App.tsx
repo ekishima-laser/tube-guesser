@@ -64,7 +64,7 @@ function App() {
   return (
     <Page
       onLogo={goHome}
-      wide={screen.name === 'result' || screen.name === 'home'}
+      wide
       headerEnd={
         screen.name === 'home' && <h1 className="tagline">その動画、いつ投稿された？</h1>
       }
@@ -78,6 +78,7 @@ function App() {
           settings={settings}
           onChange={setSettings}
           onStart={(videos) => start(screen.channel, videos)}
+          onHome={goHome}
         />
       )}
       {screen.name === 'result' && (

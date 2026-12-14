@@ -31,8 +31,8 @@ export function Result({ channel, game, answers, onRetry, onSettings, onHome }: 
   const url = channelUrl(channel)
 
   return (
-    <div className="result-page">
-      <aside className="result-side">
+    <div className="split">
+      <aside className="split-side">
         <h1>
           <ChannelLabel channel={channel} />
         </h1>
@@ -86,7 +86,7 @@ export function Result({ channel, game, answers, onRetry, onSettings, onHome }: 
         </ul>
       </aside>
 
-      <section className="result-list">
+      <section className="split-main">
         <h2>結果</h2>
         <ol className="breakdown">
           {game.questions.map((video, i) => {
