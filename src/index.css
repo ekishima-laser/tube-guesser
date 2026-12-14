@@ -1148,6 +1148,7 @@ a.player > span {
 }
 
 .split-side .total {
+  container-type: inline-size;
   text-align: center;
 }
 
@@ -1162,8 +1163,43 @@ a.player > span {
   margin-top: 0;
 }
 
+/* 結果画面: 合計点が数え上がって弾む → 共有などのリンクが出る。各問の結果は上から順に出す */
+.result-page .total strong {
+  display: inline-block;
+  animation: pop 0.4s 1.2s ease-out;
+}
+
+.result-page .total small {
+  animation: fade-in 0.4s 1.2s ease-out both;
+}
+
+.result-page .split-side > :is(h2, ul) {
+  animation: rise-in 0.4s 1.35s ease-out both;
+}
+
+.result-page .breakdown > li {
+  animation: rise-in 0.4s calc(0.15s + var(--delay, 0s)) ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .result-page .total strong,
+  .result-page .total small,
+  .result-page .split-side > :is(h2, ul),
+  .result-page .breakdown > li {
+    animation: none;
+  }
+}
+
+.total {
+  white-space: nowrap;
+}
+
+/* 「点 / 満点」の幅を除いた残りに、合計点の桁数が収まる大きさにする */
 .total strong {
-  font-size: clamp(3rem, 16vw, 4.5rem);
+  font-size: min(
+    4.5rem,
+    (100cqi - 2.25rem - var(--max-chars, 6) * 0.5rem) / (var(--chars, 6) * 0.7)
+  );
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }

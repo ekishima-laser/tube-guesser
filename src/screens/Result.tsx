@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import type { Channel } from '../../shared/types.ts'
 import { formatDate, formatScore } from '../format.ts'
 import type { Answer, Game } from '../game/game.ts'
@@ -6,6 +7,7 @@ import { channelUrl, shareText, xPostUrl } from '../share.ts'
 import { ChannelLabel } from './ChannelLabel.tsx'
 import { CopyLink } from './CopyLink.tsx'
 import { ScoreTable } from './ScoreTable.tsx'
+import { useCountUp } from './useCountUp.ts'
 import {
   LinkIcon,
   RetryIcon,
@@ -25,19 +27,30 @@ type Props = {
   onHome: () => void
 }
 
+/** 合計点の数え上げにかける時間。CSSの .result-page の待ち時間もこれに合わせる */
+const TOTAL_COUNT_UP_MS = 1200
+
 export function Result({ channel, game, answers, onRetry, onSettings, onHome }: Props) {
   const total = answers.reduce((sum, a) => sum + a.breakdown.score, 0)
   const text = shareText(channel, total, game.questions.length)
   const url = channelUrl(channel)
+  const shownTotal = useCountUp(total, TOTAL_COUNT_UP_MS)
+  const totalText = formatScore(total)
+  const maxText = formatScore(totalScore(game.questions.length))
 
   return (
-    <div className="split">
+    <div className="split result-page">
       <aside className="split-side">
         <h1>
           <ChannelLabel channel={channel} />
         </h1>
-        <p className="total">
-          <strong>{formatScore(total)}</strong>点<small> / {formatScore(totalScore(game.questions.length))}</small>
+        {/* 桁数に合わせて文字を縮め、1行に収める */}
+        <p
+          className="total"
+          style={{ '--chars': totalText.length, '--max-chars': maxText.length } as CSSProperties}
+        >
+          <strong aria-hidden="true">{formatScore(shownTotal)}</strong>
+          <span className="visually-hidden">{totalText}</span>点<small> / {maxText}</small>
         </p>
         <h2>結果を共有</h2>
         <ul className="link-list">
@@ -92,7 +105,11 @@ export function Result({ channel, game, answers, onRetry, onSettings, onHome }: 
           {game.questions.map((video, i) => {
             const answer = answers[i]
             return (
-              <li key={video.id}>
+              // 上から順に出す。問題が多いときは11問目以降をまとめて出す
+              <li
+                key={video.id}
+                style={{ '--delay': `${Math.min(i, 10) * 70}ms` } as CSSProperties}
+              >
                 <details>
                   <summary>
                     <img src={`https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`} alt="" />
