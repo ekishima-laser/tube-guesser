@@ -2,5 +2,16 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "tube-guesser",
   "pages_build_output_dir": "./dist",
-  "compatibility_date": "2026-12-01"
+  "compatibility_date": "2026-12-01",
+  "kv_namespaces": [
+    {
+      "binding": "CACHE",
+      // `npx wrangler kv namespace create CACHE` で表示された id に置き換える
+      "id": "REPLACE_WITH_KV_NAMESPACE_ID"
+    }
+  ],
+  "vars": {
+    // 遊べなくするチャンネルのID（カンマ区切り）。README の「チャンネルの除外」を参照
+    "BLOCKED_CHANNELS": ""
+  }
 }
