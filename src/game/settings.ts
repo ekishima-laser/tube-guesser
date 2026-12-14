@@ -20,3 +20,35 @@ export const DEFAULT_SETTINGS: Settings = {
   includeFirst: false,
   excludeDated: false,
 }
+
+const KEY = 'settings'
+const COUNTS: QuestionCount[] = [5, 10, 20, 'all']
+const BIASES: Bias[] = ['even', 'recent', 'old']
+const TYPES: VideoType[] = ['video', 'short', 'live']
+
+/** 保存した設定。項目ごとに確かめ、読めない項目は初期値にする */
+export function loadSettings(): Settings {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Settings>
+    const d = DEFAULT_SETTINGS
+    return {
+      count: COUNTS.includes(saved.count!) ? saved.count! : d.count,
+      types: Array.isArray(saved.types)
+        ? TYPES.filter((t) => saved.types!.includes(t))
+        : d.types,
+      bias: BIASES.includes(saved.bias!) ? saved.bias! : d.bias,
+      includeFirst: typeof saved.includeFirst === 'boolean' ? saved.includeFirst : d.includeFirst,
+      excludeDated: typeof saved.excludeDated === 'boolean' ? saved.excludeDated : d.excludeDated,
+    }
+  } catch {
+    return DEFAULT_SETTINGS
+  }
+}
+
+export function saveSettings(settings: Settings) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(settings))
+  } catch {
+    // 保存できない環境では毎回初期値から始める
+  }
+}

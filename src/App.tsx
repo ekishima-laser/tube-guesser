@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Channel, Video } from '../shared/types.ts'
 import { createGame, type Answer, type Game } from './game/game.ts'
-import { DEFAULT_SETTINGS } from './game/settings.ts'
+import { loadSettings, saveSettings, type Settings } from './game/settings.ts'
 import { saveRecent } from './recent.ts'
 import { GameScreen } from './screens/GameScreen.tsx'
 import { Home } from './screens/Home.tsx'
@@ -23,7 +23,12 @@ const homeFromUrl = (): Screen => ({
 
 function App() {
   const [screen, setScreen] = useState<Screen>(homeFromUrl)
-  const [settings, setSettings] = useState(DEFAULT_SETTINGS)
+  const [settings, setSettings] = useState(loadSettings)
+
+  const changeSettings = (next: Settings) => {
+    setSettings(next)
+    saveSettings(next)
+  }
 
   useEffect(() => {
     const onPopState = () => setScreen(homeFromUrl())
@@ -76,7 +81,7 @@ function App() {
         <Setup
           channel={screen.channel}
           settings={settings}
-          onChange={setSettings}
+          onChange={changeSettings}
           onStart={(videos) => start(screen.channel, videos)}
           onHome={goHome}
         />
