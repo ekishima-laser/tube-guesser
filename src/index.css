@@ -1072,7 +1072,7 @@ a.player > span {
   width: 100%;
 }
 
-/* トップ。広い画面では、最近遊んだチャンネルを左の余白に置く */
+/* トップ。最近遊んだチャンネルは入力欄の下に置く */
 .home,
 .home-main {
   display: flex;
@@ -1083,28 +1083,6 @@ a.player > span {
 .home {
   width: min(100%, 720px);
   margin: 0 auto;
-}
-
-@media (min-width: 1100px) {
-  .home {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 720px) minmax(0, 1fr);
-    gap: 2.5rem;
-    width: 100%;
-  }
-
-  .home-main {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .home-side {
-    grid-column: 1;
-    grid-row: 1;
-    justify-self: end;
-    width: min(100%, 300px);
-    padding-top: 0.5rem;
-  }
 }
 
 /* 結果・設定画面。PCでは、画面の幅の20〜40%に左の列、40〜80%に右の列を置く */
