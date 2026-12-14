@@ -2,9 +2,10 @@ import { describe, expect, test } from 'vitest'
 import type { Video, VideoType } from '../../shared/types.ts'
 import { hasDate } from './datedTitle.ts'
 import { groupByMonth, monthTarget, yearTarget } from './months.ts'
-import { initialReveal, nextTitle, revealPenalty, splitTitle } from './reveal.ts'
+import { formatGap } from '../format.ts'
+import { initialReveal, mediaLoss, nextTitle, splitTitle, titleLoss } from './reveal.ts'
 import { listVideos, pickQuestions } from './questions.ts'
-import { baseScore, maxScores, missRatio, scoreBreakdown, scoreOf } from './score.ts'
+import { missLoss, missRatio, scoreBreakdown, timeLoss } from './score.ts'
 import { DEFAULT_SETTINGS } from './settings.ts'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -88,73 +89,38 @@ describe('出題', () => {
 })
 
 describe('得点', () => {
-  test('満点の合計は5問で10,000点で、古い動画ほど高い', () => {
-    const scores = maxScores([30, 365, 1095, 2190, 3650].map((d) => video(d, d)), NOW)
-    expect(scores.reduce((a, b) => a + b)).toBe(10_000)
-    expect([...scores].sort((a, b) => a - b)).toEqual(scores)
-    expect(scores[4] / scores[0]).toBeCloseTo(2, 1)
+  // 出題動画は1000日前に投稿
+  const question = video('q', 1000)
 
-    for (let i = 0; i < 200; i++) {
-      const random = Array.from({ length: 5 }, (_, n) => video(n, Math.random() * 5000))
-      expect(maxScores(random, NOW).reduce((a, b) => a + b)).toBe(10_000)
-    }
-  })
-
-  test('満点は基礎点数とほぼ同じかそれ以上（丸めで1点下回ることがある）', () => {
-    for (let i = 0; i < 200; i++) {
-      const random = Array.from({ length: 5 }, (_, n) => video(n, Math.random() * 5000))
-      const base = baseScore(random, NOW)
-      expect(Math.min(...maxScores(random, NOW))).toBeGreaterThanOrEqual(base - 1)
-      expect(base).toBeGreaterThanOrEqual(1000)
-    }
-  })
-
-  test('満点の合計は1問2,000点で比例する', () => {
-    const random = Array.from({ length: 20 }, (_, n) => video(n, Math.random() * 5000))
-    expect(maxScores(random, NOW).reduce((a, b) => a + b)).toBe(40_000)
-    expect(baseScore(random, NOW)).toBeGreaterThanOrEqual(1000)
-  })
-
-  test('すべて今投稿された動画でも計算できる', () => {
-    expect(maxScores([0, 0, 0, 0, 0].map((d, i) => video(i, d)), NOW)).toEqual(Array(5).fill(2000))
-  })
-
-  test('基準秒数までは満点で、過ぎると減る', () => {
+  test('基準秒数を過ぎたら1秒ごとに10点減り、最大600点', () => {
     // 400本なら基準は60秒
-    expect(scoreOf(2000, 0, 400)).toBe(2000)
-    expect(scoreOf(2000, 60, 400)).toBe(2000)
-    expect(scoreOf(2000, 61, 400)).toBeLessThan(2000)
-    expect(scoreOf(2000, 120, 400)).toBe(1000)
+    expect(timeLoss(60, 400)).toBe(0)
+    expect(timeLoss(60.9, 400)).toBe(0)
+    expect(timeLoss(61, 400)).toBe(10)
+    expect(timeLoss(75.5, 400)).toBe(150)
+    expect(timeLoss(1000, 400)).toBe(600)
   })
 
-  test('出題動画から離れるほど線形に減り、同じ側の端なら0点', () => {
-    // 101本の50番目が出題動画
-    expect(missRatio(50, 50, 101)).toBe(0)
-    expect(missRatio(50, 0, 101)).toBe(1)
-    expect(missRatio(50, 100, 101)).toBe(1)
-    expect(missRatio(50, 25, 101)).toBe(0.5)
-    // 出題動画が新しい側に寄っていても、それぞれの端までで測る
-    expect(missRatio(10, 5, 101)).toBe(0.5)
-    expect(missRatio(10, 55, 101)).toBe(0.5)
-    expect(scoreOf(2000, 120, 400, 0.5)).toBe(500)
-    expect(scoreOf(2000, 0, 400, 0.5, 0.2)).toBe(800)
+  test('ずれは投稿日時の差を経過日数で割った割合で減る', () => {
+    expect(missRatio(question, question, NOW)).toBe(0)
+    expect(missRatio(question, video('a', 900), NOW)).toBeCloseTo(0.1)
+    expect(missLoss(missRatio(question, video('a', 1100), NOW))).toBe(200)
+    expect(missRatio(question, video('a', 3000), NOW)).toBe(1)
+    // 古い動画ほど同じ差でも減点が小さい
+    expect(missRatio(video('old', 3000), video('a', 2900), NOW)).toBeLessThan(
+      missRatio(question, video('a', 900), NOW),
+    )
+    // 経過日数は30日未満でも30日として扱う
+    expect(missRatio(video('new', 1), video('a', 4), NOW)).toBeCloseTo(0.1)
   })
 
-  test('減点の内訳は、合計すると満点との差になる', () => {
-    // 400本なら基準は60秒。120秒で半分、ずれで半分、映像で10%、タイトルで20%
-    expect(scoreBreakdown(2000, 120, 400, 0.5, 0.1, 0.2)).toEqual({
-      timeLoss: 1000,
-      missLoss: 500,
-      mediaLoss: 50,
-      titleLoss: 100,
-      score: 350,
-    })
-    for (let i = 0; i < 200; i++) {
-      const media = [0, 0.1, 0.2][i % 3]
-      const b = scoreBreakdown(2347, Math.random() * 300, 818, Math.random(), media, Math.random() * 0.3)
-      expect(b.timeLoss + b.missLoss + b.mediaLoss + b.titleLoss + b.score).toBe(2347)
-      expect(Math.min(b.timeLoss, b.missLoss, b.mediaLoss, b.titleLoss)).toBeGreaterThanOrEqual(0)
-    }
+  test('得点は満点から減点を引いたもので、0点を下回らない', () => {
+    expect(scoreBreakdown({ timeLoss: 150, missLoss: 200, mediaLoss: 400, titleLoss: 300 })).toEqual(
+      { timeLoss: 150, missLoss: 200, mediaLoss: 400, titleLoss: 300, score: 950 },
+    )
+    expect(scoreBreakdown({ timeLoss: 600, missLoss: 1800, mediaLoss: 200, titleLoss: 0 })).toEqual(
+      { timeLoss: 600, missLoss: 1800, mediaLoss: 200, titleLoss: 0, score: 0 },
+    )
   })
 })
 
@@ -171,13 +137,24 @@ describe('情報の表示', () => {
     expect(splitTitle('あ👨‍👩‍👧🇯🇵')).toEqual(['あ', '👨‍👩‍👧', '🇯🇵'])
   })
 
-  test('見えた割合で減点し、すべて開くと50%', () => {
-    expect(revealPenalty(initialReveal(40), 40)).toBe(0)
-    expect(revealPenalty({ media: 1, title: 5 }, 40)).toBeCloseTo(0.1)
-    expect(revealPenalty({ media: 0, title: 22.5 }, 40)).toBeCloseTo(0.15)
-    expect(revealPenalty({ media: 2, title: 40 }, 40)).toBeCloseTo(0.5)
+  test('映像は1段階200点、タイトルは1文字20点（最大600点）減る', () => {
+    expect(mediaLoss({ media: 0, title: 5 })).toBe(0)
+    expect(mediaLoss({ media: 2, title: 5 })).toBe(400)
+    expect(titleLoss(5, 40)).toBe(0)
+    expect(titleLoss(20, 40)).toBe(300)
+    expect(titleLoss(40, 40)).toBe(600)
     // 5文字以下のタイトルは最初からすべて見える
-    expect(revealPenalty({ media: 0, title: 3 }, 3)).toBe(0)
+    expect(titleLoss(3, 3)).toBe(0)
+  })
+
+  test('日時の差の表示', () => {
+    const day = 86_400_000
+    expect(formatGap(0)).toBe('なし')
+    expect(formatGap(day / 2)).toBe('1日未満')
+    expect(formatGap(12 * day)).toBe('12日')
+    expect(formatGap(100 * day)).toBe('3か月')
+    expect(formatGap(400 * day)).toBe('1年1か月')
+    expect(formatGap(731 * day)).toBe('2年')
   })
 })
 

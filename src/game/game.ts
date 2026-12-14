@@ -1,25 +1,20 @@
 import type { Video } from '../../shared/types.ts'
 import type { Reveal } from './reveal.ts'
+import type { ScoreBreakdown } from './score.ts'
 import { listVideos, pickQuestions } from './questions.ts'
-import { baseScore, maxScores } from './score.ts'
 import type { Settings } from './settings.ts'
 
 export type Game = {
   /** ②リスト。新しい順 */
   list: Video[]
   questions: Video[]
-  maxScores: number[]
-  /** 満点のうち基礎点数。残りは投稿時期ボーナス */
-  baseScore: number
 }
 
 export type Answer = {
   seconds: number
-  score: number
-  /** 答えた動画の、出題動画からのリスト上の距離。0ならずれなし */
-  distance: number
-  /** 出題動画からの離れ具合（0〜1） */
-  miss: number
+  /** 出題動画と答えた動画の投稿日時の差（ミリ秒） */
+  gap: number
+  breakdown: ScoreBreakdown
   /** 答えたときに見えていた情報 */
   reveal: Reveal
   /** タイトルの文字数 */
@@ -29,11 +24,5 @@ export type Answer = {
 export function createGame(videos: Video[], settings: Settings): Game | null {
   const questions = pickQuestions(videos, settings)
   if (!questions) return null
-  const now = Date.now()
-  return {
-    list: listVideos(videos, settings),
-    questions,
-    maxScores: maxScores(questions, now),
-    baseScore: baseScore(questions, now),
-  }
+  return { list: listVideos(videos, settings), questions }
 }

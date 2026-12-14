@@ -26,7 +26,7 @@ type Props = {
 }
 
 export function Result({ channel, game, answers, onRetry, onSettings, onHome }: Props) {
-  const total = answers.reduce((sum, a) => sum + a.score, 0)
+  const total = answers.reduce((sum, a) => sum + a.breakdown.score, 0)
   const text = shareText(channel, total, game.questions.length)
   const url = channelUrl(channel)
 
@@ -100,16 +100,10 @@ export function Result({ channel, game, answers, onRetry, onSettings, onHome }: 
                       <span className="row-title">{video.title}</span>
                       <span className="row-date">{formatDate(video.publishedAt)}</span>
                     </span>
-                    <strong>{formatScore(answer.score)}点</strong>
+                    <strong>{formatScore(answer.breakdown.score)}点</strong>
                   </summary>
                   <div className="breakdown-detail">
-                    <ScoreTable
-                      answer={answer}
-                      maxScore={game.maxScores[i]}
-                      baseScore={game.baseScore}
-                      listLength={game.list.length}
-                      className="plain"
-                    />
+                    <ScoreTable answer={answer} className="plain" />
                     <a
                       href={`https://www.youtube.com/watch?v=${video.id}`}
                       target="_blank"

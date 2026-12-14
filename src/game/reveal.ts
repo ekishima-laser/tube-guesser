@@ -7,8 +7,10 @@ export type Reveal = {
 }
 
 const INITIAL_TITLE = 5
-const MEDIA_PENALTY = 0.1
-const TITLE_PENALTY = 0.3
+/** 映像を1段階開くごとの減点 */
+export const MEDIA_LOSS = 200
+const TITLE_LOSS_PER_CHAR = 20
+const MAX_TITLE_LOSS = 600
 
 const segmenter = new Intl.Segmenter('ja', { granularity: 'grapheme' })
 
@@ -26,15 +28,11 @@ export const TITLE_STEPS = [1, 10] as const
 export const nextTitle = (shown: number, titleLength: number, step: number) =>
   Math.min(titleLength, shown + step)
 
-/** 映像とタイトルを開いたことによる、それぞれの減点の割合 */
-export function revealPenalties(reveal: Reveal, titleLength: number) {
-  const initial = Math.min(INITIAL_TITLE, titleLength)
-  const title = titleLength > initial ? (reveal.title - initial) / (titleLength - initial) : 0
-  return { media: reveal.media * MEDIA_PENALTY, title: title * TITLE_PENALTY }
-}
+/** 映像を開いたことによる減点。1段階ごとに一定 */
+export const mediaLoss = (reveal: Reveal) => reveal.media * MEDIA_LOSS
 
-/** 情報を開いたことによる減点の割合（0〜0.5） */
-export function revealPenalty(reveal: Reveal, titleLength: number): number {
-  const { media, title } = revealPenalties(reveal, titleLength)
-  return media + title
+/** タイトルを開いたことによる減点。最初に見えている文字のあと、1文字ごとに一定 */
+export function titleLoss(shown: number, titleLength: number): number {
+  const opened = Math.max(0, shown - initialReveal(titleLength).title)
+  return Math.min(MAX_TITLE_LOSS, opened * TITLE_LOSS_PER_CHAR)
 }

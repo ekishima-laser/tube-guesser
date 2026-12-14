@@ -5,12 +5,14 @@ import { animateScroll } from '../scroll.ts'
 import type { Answer, Game } from '../game/game.ts'
 import {
   initialReveal,
+  MEDIA_LOSS,
+  mediaLoss,
   nextTitle,
-  revealPenalty,
   splitTitle,
   TITLE_STEPS,
+  titleLoss,
 } from '../game/reveal.ts'
-import { missRatio, scoreOf } from '../game/score.ts'
+import { gapOf, MAX_SCORE, missLoss, missRatio, scoreBreakdown, timeLoss } from '../game/score.ts'
 import { Page } from './Page.tsx'
 import { ScoreTable } from './ScoreTable.tsx'
 import { LargeThumbnail, Player } from './Player.tsx'
@@ -27,7 +29,7 @@ type Props = {
 const LOADING_MS = 1000
 
 export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
-  const { list, questions, maxScores } = game
+  const { list, questions } = game
   const [answers, setAnswers] = useState<Answer[]>([])
   const [index, setIndex] = useState(0)
   const [startedAt, setStartedAt] = useState(() => performance.now())
@@ -57,28 +59,30 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
   }, [index])
 
   const question = questions[index]
-  const maxScore = maxScores[index]
   const answer: Answer | undefined = answers[index]
   const isLast = index === questions.length - 1
   const titleChars = useMemo(() => splitTitle(question.title), [question.title])
-  const penalty = revealPenalty(reveal, titleChars.length)
+  const revealLoss = {
+    mediaLoss: mediaLoss(reveal),
+    titleLoss: titleLoss(reveal.title, titleChars.length),
+  }
 
   const select = useCallback((video: Video) => setPending(video), [])
 
   const confirm = (video: Video) => {
     const seconds = (performance.now() - startedAt) / 1000
-    const answerIndex = list.indexOf(question)
-    const pickedIndex = list.indexOf(video)
-    const miss = missRatio(answerIndex, pickedIndex, list.length)
     setPending(null)
     setPickedId(video.id)
     setAnswers([
       ...answers,
       {
         seconds,
-        score: scoreOf(maxScore, seconds, list.length, miss, penalty),
-        distance: Math.abs(pickedIndex - answerIndex),
-        miss,
+        gap: gapOf(question, video),
+        breakdown: scoreBreakdown({
+          timeLoss: timeLoss(seconds, list.length),
+          missLoss: missLoss(missRatio(question, video, Date.now())),
+          ...revealLoss,
+        }),
         reveal,
         titleLength: titleChars.length,
       },
@@ -128,7 +132,7 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
           ) : answer ? (
             <ResultPanel
               videoId={question.id}
-              score={answer.score}
+              score={answer.breakdown.score}
               onDetails={() => {
                 const details = detailsRef.current
                 if (!details) return
@@ -156,7 +160,7 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
                 onClick={() => setReveal({ ...reveal, media: reveal.media === 0 ? 1 : 2 })}
               >
                 {reveal.media === 0 ? 'サムネイルを見る' : '動画を見る'}
-                <small>−10%</small>
+                <small>−{MEDIA_LOSS}点</small>
               </button>
             </div>
           )}
@@ -172,16 +176,14 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
             {answer ? (
               <Stats
                 time={formatSeconds(answer.seconds)}
-                score={answer.score}
-                maxScore={maxScore}
+                score={answer.breakdown.score}
               />
             ) : (
               <LiveStats
                 key={index}
                 startedAt={startedAt}
-                maxScore={maxScore}
                 listLength={list.length}
-                penalty={penalty}
+                revealLoss={revealLoss}
               />
             )}
           </div>
@@ -190,9 +192,6 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
               <summary>得点の詳細</summary>
               <ScoreTable
                 answer={answer}
-                maxScore={maxScore}
-                baseScore={game.baseScore}
-                listLength={list.length}
                 className="plain"
               />
             </details>
@@ -268,7 +267,6 @@ type QuestionTitleProps = { chars: string[]; shown: number; onReveal: (step: num
 
 function QuestionTitle({ chars, shown, onReveal }: QuestionTitleProps) {
   const hidden = chars.length - shown
-  const titlePenalty = (title: number) => revealPenalty({ media: 0, title }, chars.length)
   // 残りが1文字なら、ボタンは1つにする
   const steps = hidden > 1 ? TITLE_STEPS : TITLE_STEPS.slice(0, 1)
   return (
@@ -281,10 +279,10 @@ function QuestionTitle({ chars, shown, onReveal }: QuestionTitleProps) {
         <div className="title-reveal">
           {steps.map((step) => {
             const next = nextTitle(shown, chars.length, step)
-            const cost = ((titlePenalty(next) - titlePenalty(shown)) * 100).toFixed(1)
+            const cost = titleLoss(next, chars.length) - titleLoss(shown, chars.length)
             return (
               <button key={step} type="button" onClick={() => onReveal(step)}>
-                {next - shown}文字見る<small>−{cost}%</small>
+                {next - shown}文字見る<small>−{cost}点</small>
               </button>
             )
           })}
@@ -296,36 +294,34 @@ function QuestionTitle({ chars, shown, onReveal }: QuestionTitleProps) {
 
 type LiveStatsProps = {
   startedAt: number
-  maxScore: number
   listLength: number
-  penalty: number
+  revealLoss: { mediaLoss: number; titleLoss: number }
 }
 
 /** 経過秒数と、今ずれなしで答えた場合の得点 */
-function LiveStats({ startedAt, maxScore, listLength, penalty }: LiveStatsProps) {
+function LiveStats({ startedAt, listLength, revealLoss }: LiveStatsProps) {
   const [seconds, setSeconds] = useState(0)
   useEffect(() => {
     const id = setInterval(() => setSeconds((performance.now() - startedAt) / 1000), 100)
     return () => clearInterval(id)
   }, [startedAt])
-  return (
-    <Stats
-      time={`${Math.floor(seconds)}秒`}
-      score={scoreOf(maxScore, seconds, listLength, 0, penalty)}
-      maxScore={maxScore}
-    />
-  )
+  const { score } = scoreBreakdown({
+    ...revealLoss,
+    timeLoss: timeLoss(seconds, listLength),
+    missLoss: 0,
+  })
+  return <Stats time={`${Math.floor(seconds)}秒`} score={score} />
 }
 
-type StatsProps = { time: string; score: number; maxScore: number }
+type StatsProps = { time: string; score: number }
 
-function Stats({ time, score, maxScore }: StatsProps) {
+function Stats({ time, score }: StatsProps) {
   return (
     <p className="stats">
       <span>{time}</span>
       <span>
         得点 {formatScore(score)}
-        <small> / {formatScore(maxScore)}</small>
+        <small> / {formatScore(MAX_SCORE)}</small>
       </span>
     </p>
   )
