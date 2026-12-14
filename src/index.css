@@ -1048,6 +1048,12 @@ a.player > span {
   font-weight: bold;
 }
 
+.confirm > .confirm-text {
+  margin: 0.5rem 0 1.25rem;
+  color: var(--muted);
+  font-weight: normal;
+}
+
 .confirm-video {
   display: flex;
   gap: 0.625rem;

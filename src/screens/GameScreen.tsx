@@ -45,6 +45,12 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
   const [loading, setLoading] = useState(true)
   /** 確認ダイアログで確認中の動画 */
   const [pending, setPending] = useState<Video | null>(null)
+  /** やめる確認中なら、やめたときの移動先 */
+  const [quitTo, setQuitTo] = useState<(() => void) | null>(null)
+  const askQuit = (leave: () => void) => {
+    setPending(null)
+    setQuitTo(() => leave)
+  }
   const [pickedId, setPickedId] = useState<string | null>(null)
   const [reveal, setReveal] = useState(() => initialReveal(splitTitle(questions[0].title).length))
   const listRef = useRef<HTMLOListElement>(null)
@@ -119,19 +125,40 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
     nextRef.current?.focus({ preventScroll: true })
   }, [answered])
 
+  // ブラウザの「戻る」でも、やめる前に確認する。同じURLの履歴を1つ足し、戻られたら足し直す
+  const onQuitRef = useRef(onQuit)
+  useEffect(() => {
+    onQuitRef.current = onQuit
+  }, [onQuit])
+  useEffect(() => {
+    history.pushState({ gameGuard: true }, '')
+    const onPopState = () => {
+      history.pushState({ gameGuard: true }, '')
+      askQuit(() => onQuitRef.current())
+    }
+    // 再読み込みやタブを閉じるときは、ブラウザの確認を出す
+    const onBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault()
+    addEventListener('popstate', onPopState)
+    addEventListener('beforeunload', onBeforeUnload)
+    return () => {
+      removeEventListener('popstate', onPopState)
+      removeEventListener('beforeunload', onBeforeUnload)
+    }
+  }, [])
+
   const headerEnd = (
     <>
       <span className="progress">
         第{index + 1}問<small> / {questions.length}</small>
       </span>
-      <button type="button" className="quiet" onClick={onQuit}>
+      <button type="button" className="quiet" onClick={() => askQuit(onQuit)}>
         やめる
       </button>
     </>
   )
 
   return (
-    <Page game onLogo={onHome} headerEnd={headerEnd}>
+    <Page game onLogo={() => askQuit(onHome)} headerEnd={headerEnd}>
       <div className="game">
         <section className="question" aria-label="出題動画">
           {loading ? (
@@ -232,6 +259,7 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
           onCancel={() => setPending(null)}
         />
       )}
+      {quitTo && <QuitDialog onQuit={quitTo} onCancel={() => setQuitTo(null)} />}
     </Page>
   )
 }
@@ -369,6 +397,38 @@ function Stats({ time, score }: StatsProps) {
         <small> / {formatScore(MAX_SCORE)}</small>
       </span>
     </p>
+  )
+}
+
+type QuitDialogProps = { onQuit: () => void; onCancel: () => void }
+
+function QuitDialog({ onQuit, onCancel }: QuitDialogProps) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    ref.current?.showModal()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      className="confirm"
+      aria-labelledby="quit-title"
+      aria-describedby="quit-text"
+      onClose={onCancel}
+      onClick={(event) => event.target === ref.current && ref.current.close()}
+    >
+      <p id="quit-title">ゲームをやめますか？</p>
+      <p id="quit-text" className="confirm-text">
+        ここまでの回答は保存されません。
+      </p>
+      <div className="actions">
+        <button type="button" autoFocus onClick={() => ref.current?.close()}>
+          続ける
+        </button>
+        <button type="button" className="primary" onClick={onQuit}>
+          やめる
+        </button>
+      </div>
+    </dialog>
   )
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Channel, Video } from '../shared/types.ts'
 import { createGame, type Answer, type Game } from './game/game.ts'
 import { loadSettings, saveSettings, type Settings } from './game/settings.ts'
@@ -30,8 +30,22 @@ function App() {
     saveSettings(next)
   }
 
+  // ゲーム中の「戻る」はゲーム画面で扱う
+  const screenRef = useRef(screen)
   useEffect(() => {
-    const onPopState = () => setScreen(homeFromUrl())
+    screenRef.current = screen
+  }, [screen])
+
+  useEffect(() => {
+    const onPopState = () => {
+      if (screenRef.current.name === 'game') return
+      // ゲーム中に足した履歴は飛ばす
+      if ((history.state as { gameGuard?: boolean } | null)?.gameGuard) {
+        history.back()
+        return
+      }
+      setScreen(homeFromUrl())
+    }
     addEventListener('popstate', onPopState)
     return () => removeEventListener('popstate', onPopState)
   }, [])
