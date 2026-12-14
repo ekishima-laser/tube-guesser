@@ -1,6 +1,13 @@
 import type { Video } from '../../shared/types.ts'
-import type { Reveal } from './reveal.ts'
-import type { ScoreBreakdown } from './score.ts'
+import { revealLosses, type Reveal } from './reveal.ts'
+import {
+  gapOf,
+  missLoss,
+  missRatio,
+  scoreBreakdown,
+  timeLoss,
+  type ScoreBreakdown,
+} from './score.ts'
 import { listVideos, pickQuestions } from './questions.ts'
 import type { Settings } from './settings.ts'
 
@@ -25,4 +32,30 @@ export function createGame(videos: Video[], settings: Settings): Game | null {
   const questions = pickQuestions(videos, settings)
   if (!questions) return null
   return { list: listVideos(videos, settings), questions }
+}
+
+type AnswerInput = {
+  question: Video
+  picked: Video
+  seconds: number
+  reveal: Reveal
+  titleLength: number
+  listLength: number
+  now: number
+}
+
+/** 答えた動画・かかった秒数・見えていた情報から、回答の記録と得点を作る */
+export function answerOf(input: AnswerInput): Answer {
+  const { question, picked, seconds, reveal, titleLength, listLength, now } = input
+  return {
+    seconds,
+    gap: gapOf(question, picked),
+    breakdown: scoreBreakdown({
+      timeLoss: timeLoss(seconds, listLength),
+      missLoss: missLoss(missRatio(question, picked, now)),
+      ...revealLosses(reveal, titleLength),
+    }),
+    reveal,
+    titleLength,
+  }
 }

@@ -31,6 +31,14 @@ export const nextTitle = (shown: number, titleLength: number, step: number) =>
 /** 映像を開いたことによる減点。1段階ごとに一定 */
 export const mediaLoss = (reveal: Reveal) => reveal.media * MEDIA_LOSS
 
+export type RevealLosses = { mediaLoss: number; titleLoss: number }
+
+/** 映像とタイトルを開いたことによる減点 */
+export const revealLosses = (reveal: Reveal, titleLength: number): RevealLosses => ({
+  mediaLoss: mediaLoss(reveal),
+  titleLoss: titleLoss(reveal.title, titleLength),
+})
+
 /** タイトルを開いたことによる減点。最初に見えている文字のあと、1文字ごとに一定 */
 export function titleLoss(shown: number, titleLength: number): number {
   const opened = Math.max(0, shown - initialReveal(titleLength).title)

@@ -4,6 +4,7 @@ import { hasDate } from './datedTitle.ts'
 import { groupByMonth, monthTarget, yearTarget } from './months.ts'
 import { formatGap } from '../format.ts'
 import { initialReveal, mediaLoss, nextTitle, splitTitle, titleLoss } from './reveal.ts'
+import { answerOf } from './game.ts'
 import { listVideos, pickQuestions } from './questions.ts'
 import { missLoss, missRatio, scoreBreakdown, timeLoss } from './score.ts'
 import { DEFAULT_SETTINGS } from './settings.ts'
@@ -112,6 +113,27 @@ describe('得点', () => {
     )
     // 経過日数は30日未満でも30日として扱う
     expect(missRatio(video('new', 1), video('a', 4), NOW)).toBeCloseTo(0.1)
+  })
+
+  test('回答から各減点と得点を出す', () => {
+    // 400本なら基準は60秒。75.5秒で−150、1100日前の動画を選んで−200、サムネイルで−200、10文字開けて−200
+    const answer = answerOf({
+      question,
+      picked: video('a', 1100),
+      seconds: 75.5,
+      reveal: { media: 1, title: 15 },
+      titleLength: 40,
+      listLength: 400,
+      now: NOW,
+    })
+    expect(answer.gap).toBe(100 * DAY)
+    expect(answer.breakdown).toEqual({
+      timeLoss: 150,
+      missLoss: 200,
+      mediaLoss: 200,
+      titleLoss: 200,
+      score: 1250,
+    })
   })
 
   test('得点は満点から減点を引いたもので、0点を下回らない', () => {

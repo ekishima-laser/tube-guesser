@@ -2,21 +2,18 @@ import { formatGap, formatScore, formatSeconds } from '../format.ts'
 import type { Answer } from '../game/game.ts'
 import { MAX_SCORE } from '../game/score.ts'
 
-type Props = {
-  answer: Answer
-  className?: string
-}
+type Props = { answer: Answer }
 
 const MEDIA_LABELS = ['サムネイルなし', 'サムネイル', '動画'] as const
 
 const loss = (points: number) => (points > 0 ? `−${formatScore(points)}` : '0')
 
 /** 1問の得点の内訳 */
-export function ScoreTable({ answer, className = '' }: Props) {
+export function ScoreTable({ answer }: Props) {
   const { reveal, titleLength } = answer
   const { timeLoss, missLoss, mediaLoss, titleLoss, score } = answer.breakdown
   return (
-    <table className={`score-table ${className}`}>
+    <table className="score-table">
       <tbody>
         <tr>
           <th>基礎点数</th>

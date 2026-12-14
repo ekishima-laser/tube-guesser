@@ -8,6 +8,7 @@ import {
 } from 'react'
 import type { Video } from '../../shared/types.ts'
 import { formatDate } from '../format.ts'
+import { thumbnailUrl } from '../thumbnail.ts'
 import { groupByMonth, monthTarget, yearTarget, type MonthGroup } from '../game/months.ts'
 
 type Props = {
@@ -166,7 +167,7 @@ const Row = memo(function Row({ video, monthStart, state, disabled, onSelect }: 
     <li className="row" data-state={state} data-month-start={monthStart || undefined}>
       <button type="button" disabled={disabled} onClick={() => onSelect(video)}>
         <img
-          src={`https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`}
+          src={thumbnailUrl(video.id)}
           alt=""
           width="320"
           height="180"

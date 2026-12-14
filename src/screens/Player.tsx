@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { thumbnailUrl } from '../thumbnail.ts'
 
 /** YouTube IFrame Player API のうち使う部分 */
 type YT = {
@@ -49,7 +50,7 @@ export function LargeThumbnail({ videoId, className }: { videoId: string; classN
   return (
     <img
       className={className}
-      src={`https://i.ytimg.com/vi/${videoId}/${fallback ? 'hqdefault' : 'maxresdefault'}.jpg`}
+      src={thumbnailUrl(videoId, fallback ? 'hqdefault' : 'maxresdefault')}
       alt=""
       onLoad={(event) => event.currentTarget.naturalWidth <= 120 && setFallback(true)}
       onError={() => setFallback(true)}

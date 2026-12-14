@@ -4,6 +4,7 @@ import { formatDate, formatScore } from '../format.ts'
 import type { Answer, Game } from '../game/game.ts'
 import { totalScore } from '../game/score.ts'
 import { channelUrl, shareText, xPostUrl } from '../share.ts'
+import { thumbnailUrl } from '../thumbnail.ts'
 import { ChannelLabel } from './ChannelLabel.tsx'
 import { CopyLink } from './CopyLink.tsx'
 import { ScoreTable } from './ScoreTable.tsx'
@@ -112,7 +113,7 @@ export function Result({ channel, game, answers, onRetry, onSettings, onHome }: 
               >
                 <details>
                   <summary>
-                    <img src={`https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`} alt="" />
+                    <img src={thumbnailUrl(video.id)} alt="" />
                     <span className="row-text">
                       <span className="row-title">{video.title}</span>
                       <span className="row-date">{formatDate(video.publishedAt)}</span>
@@ -120,7 +121,7 @@ export function Result({ channel, game, answers, onRetry, onSettings, onHome }: 
                     <strong>{formatScore(answer.breakdown.score)}点</strong>
                   </summary>
                   <div className="breakdown-detail">
-                    <ScoreTable answer={answer} className="plain" />
+                    <ScoreTable answer={answer} />
                     <a
                       href={`https://www.youtube.com/watch?v=${video.id}`}
                       target="_blank"

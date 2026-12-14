@@ -1,0 +1,60 @@
+import { useLayoutEffect, useRef, type RefObject } from 'react'
+import { formatScore } from '../format.ts'
+import { thumbnailUrl } from '../thumbnail.ts'
+import { LargeThumbnail } from './Player.tsx'
+import { useCountUp } from './useCountUp.ts'
+
+type ResultPanelProps = {
+  videoId: string
+  score: number
+  onDetails: () => void
+  /** 次の問題の動画。最後の問題ではなし */
+  nextId?: string
+  nextRef: RefObject<HTMLButtonElement | null>
+  onNext: () => void
+}
+
+/** 回答後、映像の位置に出す結果 */
+export function ResultPanel(props: ResultPanelProps) {
+  const { videoId, score, onDetails, nextId, nextRef, onNext } = props
+  const shownScore = useCountUp(score)
+  const panelRef = useRef<HTMLDivElement>(null)
+  const scoreRef = useRef<HTMLParagraphElement>(null)
+
+  // 点数は最初、表示領域の中央に出してから定位置へ上げる。中央までの距離を測っておく
+  useLayoutEffect(() => {
+    const panel = panelRef.current
+    const scoreEl = scoreRef.current
+    const body = scoreEl?.offsetParent as HTMLElement | null
+    if (!panel || !scoreEl || !body) return
+    const center = body.offsetTop + scoreEl.offsetTop + scoreEl.offsetHeight / 2
+    scoreEl.style.setProperty('--from-y', `${panel.clientHeight / 2 - center}px`)
+  }, [])
+
+  return (
+    <div className="player result" aria-live="polite" ref={panelRef}>
+      <LargeThumbnail videoId={videoId} />
+      <div className="result-body">
+        <p className="result-score" ref={scoreRef}>
+          <small>獲得点数</small>
+          <span aria-hidden="true">{formatScore(shownScore)}</span>
+          <span className="visually-hidden">{formatScore(score)}点</span>
+        </p>
+        <button type="button" className="result-details" onClick={onDetails}>
+          詳細を見る
+        </button>
+      </div>
+      <LargeThumbnail videoId={videoId} className="result-thumb" />
+      <button type="button" className="primary result-next" ref={nextRef} onClick={onNext}>
+        {nextId && (
+          <img
+            className="blurred"
+            src={thumbnailUrl(nextId)}
+            alt=""
+          />
+        )}
+        <span className="result-next-label">{nextId ? '次の問題へ' : '結果を見る'}</span>
+      </button>
+    </div>
+  )
+}
