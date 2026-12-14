@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { Channel, Video, VideoType } from '../../shared/types.ts'
 import { fetchVideos } from '../api.ts'
-import { listCandidates, QUESTION_COUNT } from '../game/questions.ts'
-import type { Bias, Settings } from '../game/settings.ts'
+import { listCandidates, questionCount } from '../game/questions.ts'
+import type { Bias, QuestionCount, Settings } from '../game/settings.ts'
 import { channelUrl } from '../share.ts'
 import { ChannelLabel } from './ChannelLabel.tsx'
 import { CopyLink } from './CopyLink.tsx'
@@ -20,6 +20,12 @@ const TYPES: [VideoType, string][] = [
   ['video', '通常動画'],
   ['short', 'Shorts'],
   ['live', 'ライブ配信'],
+]
+const COUNTS: [QuestionCount, string][] = [
+  [5, '5問'],
+  [10, '10問'],
+  [20, '20問'],
+  ['all', 'すべての動画'],
 ]
 const BIASES: [Bias, string][] = [
   ['even', '均等'],
@@ -50,7 +56,8 @@ export function Setup({ channel, settings, onChange, onStart, onHome }: Props) {
         : [...settings.types, type],
     })
   const count = videos ? listCandidates(videos, settings).length : 0
-  const playable = count >= QUESTION_COUNT
+  const needed = questionCount(settings, count)
+  const playable = count >= needed
 
   return (
     <div className="split">
@@ -73,6 +80,22 @@ export function Setup({ channel, settings, onChange, onStart, onHome }: Props) {
 
       <section className="split-main">
         <h2 className="visually-hidden">設定</h2>
+        <fieldset className="setting-group">
+          <legend>出題数</legend>
+          {COUNTS.map(([value, label]) => (
+            <label key={value} className="setting-row">
+              <input
+                type="radio"
+                name="count"
+                checked={settings.count === value}
+                onChange={() => set({ count: value })}
+              />
+              {label}
+              {value === 'all' && videos && `（${count}問）`}
+            </label>
+          ))}
+        </fieldset>
+
         <fieldset className="setting-group">
           <legend>出題する種類</legend>
           {TYPES.map(([type, label]) => (
@@ -131,13 +154,9 @@ export function Setup({ channel, settings, onChange, onStart, onHome }: Props) {
               <span className="spinner" />
               動画のリストを集めています…（初めてのチャンネルは数秒かかります）
             </p>
-          ) : playable ? (
-            <p className="notice">
-              {count}本の中から{QUESTION_COUNT}問出題します。
-            </p>
-          ) : (
+          ) : playable ? null : (
             <p className="notice error">
-              出題できる動画が{count}本です。{QUESTION_COUNT}本以上になるように設定を変えてください。
+              出題できる動画が{count}本です。{needed}本以上になるように設定を変えてください。
             </p>
           )}
           <button

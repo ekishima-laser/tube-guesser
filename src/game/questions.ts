@@ -2,8 +2,6 @@ import type { Video } from '../../shared/types.ts'
 import { hasDate } from './datedTitle.ts'
 import type { Bias, Settings } from './settings.ts'
 
-export const QUESTION_COUNT = 5
-
 /** ②リストに並べる動画 */
 export const listVideos = (videos: Video[], settings: Settings) =>
   videos.filter((v) => settings.types.includes(v.type))
@@ -11,6 +9,10 @@ export const listVideos = (videos: Video[], settings: Settings) =>
 /** 出題の候補にする動画 */
 export const listCandidates = (videos: Video[], settings: Settings) =>
   listVideos(videos, settings).filter((v) => !settings.excludeDated || !hasDate(v.title))
+
+/** 出題する本数。候補が足りないときも、設定どおりの本数を返す */
+export const questionCount = (settings: Settings, candidates: number) =>
+  settings.count === 'all' ? Math.max(1, candidates) : settings.count
 
 /** 新しい順で index 番目の動画の出やすさ。偏りがあるときは順位に比例させる */
 function weightOf(index: number, count: number, bias: Bias): number {
@@ -26,7 +28,8 @@ export function pickQuestions(
   random: () => number = Math.random,
 ): Video[] | null {
   const candidates = listCandidates(videos, settings)
-  if (candidates.length < QUESTION_COUNT) return null
+  const count = questionCount(settings, candidates.length)
+  if (candidates.length < count) return null
 
   const pool = candidates.map((video, i) => ({
     video,
@@ -35,7 +38,7 @@ export function pickQuestions(
   const picked: Video[] = []
   if (settings.includeFirst) picked.push(pool.pop()!.video)
 
-  while (picked.length < QUESTION_COUNT) {
+  while (picked.length < count) {
     let rest = random() * pool.reduce((sum, p) => sum + p.weight, 0)
     const index = pool.findIndex((p) => (rest -= p.weight) < 0)
     picked.push(...pool.splice(index, 1).map((p) => p.video))

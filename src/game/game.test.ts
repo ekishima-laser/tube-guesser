@@ -36,9 +36,18 @@ describe('出題', () => {
     }
   })
 
-  test('候補が5本未満なら出題しない', () => {
+  test('候補が出題数未満なら出題しない', () => {
     expect(pickQuestions(many(4), DEFAULT_SETTINGS)).toBeNull()
     expect(pickQuestions(many(5), DEFAULT_SETTINGS)).toHaveLength(5)
+    expect(pickQuestions(many(19), { ...DEFAULT_SETTINGS, count: 20 })).toBeNull()
+    expect(pickQuestions(many(30), { ...DEFAULT_SETTINGS, count: 20 })).toHaveLength(20)
+  })
+
+  test('すべての動画を出題する', () => {
+    const settings = { ...DEFAULT_SETTINGS, count: 'all' as const, includeFirst: true }
+    const ids = pickQuestions(many(37), settings)!.map((v) => v.id)
+    expect(new Set(ids).size).toBe(37)
+    expect(pickQuestions([], { ...DEFAULT_SETTINGS, count: 'all' })).toBeNull()
   })
 
   test('選んだ種類だけを使う', () => {
@@ -79,7 +88,7 @@ describe('出題', () => {
 })
 
 describe('得点', () => {
-  test('満点の合計は常に10,000点で、古い動画ほど高い', () => {
+  test('満点の合計は5問で10,000点で、古い動画ほど高い', () => {
     const scores = maxScores([30, 365, 1095, 2190, 3650].map((d) => video(d, d)), NOW)
     expect(scores.reduce((a, b) => a + b)).toBe(10_000)
     expect([...scores].sort((a, b) => a - b)).toEqual(scores)
@@ -98,6 +107,12 @@ describe('得点', () => {
       expect(Math.min(...maxScores(random, NOW))).toBeGreaterThanOrEqual(base - 1)
       expect(base).toBeGreaterThanOrEqual(1000)
     }
+  })
+
+  test('満点の合計は1問2,000点で比例する', () => {
+    const random = Array.from({ length: 20 }, (_, n) => video(n, Math.random() * 5000))
+    expect(maxScores(random, NOW).reduce((a, b) => a + b)).toBe(40_000)
+    expect(baseScore(random, NOW)).toBeGreaterThanOrEqual(1000)
   })
 
   test('すべて今投稿された動画でも計算できる', () => {

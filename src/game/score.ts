@@ -1,6 +1,9 @@
 import type { Video } from '../../shared/types.ts'
 
-export const TOTAL_SCORE = 10_000
+/** 1問あたりの満点の平均。満点の合計は 出題数 × これ */
+export const SCORE_PER_QUESTION = 2_000
+
+export const totalScore = (questionCount: number) => SCORE_PER_QUESTION * questionCount
 
 /** 各問の重み。1に、古さに応じて最大1を足す */
 function weightsOf(questions: Video[], now: number): number[] {
@@ -11,25 +14,26 @@ function weightsOf(questions: Video[], now: number): number[] {
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
 
-/** 各問の満点。合計は必ず TOTAL_SCORE になる */
+/** 各問の満点。合計は必ず totalScore(出題数) になる */
 export function maxScores(questions: Video[], now: number): number[] {
   const weights = weightsOf(questions, now)
   const total = sum(weights)
+  const totalPoints = totalScore(questions.length)
 
   // 累計を丸めた差を取り、四捨五入のずれで合計が変わらないようにする
   let weightSum = 0
   let assigned = 0
   return weights.map((weight) => {
     weightSum += weight
-    const score = Math.round((TOTAL_SCORE * weightSum) / total) - assigned
+    const score = Math.round((totalPoints * weightSum) / total) - assigned
     assigned += score
     return score
   })
 }
 
-/** 満点のうち、重みの1にあたる点数。5問で共通。満点との差が投稿時期ボーナス */
+/** 満点のうち、重みの1にあたる点数。全問で共通。満点との差が投稿時期ボーナス */
 export const baseScore = (questions: Video[], now: number) =>
-  Math.floor(TOTAL_SCORE / sum(weightsOf(questions, now)))
+  Math.floor(totalScore(questions.length) / sum(weightsOf(questions, now)))
 
 /** 減点が始まるまでの秒数 */
 export const graceSeconds = (listLength: number) => 3 * Math.sqrt(listLength)
