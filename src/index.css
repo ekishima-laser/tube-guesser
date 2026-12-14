@@ -409,8 +409,32 @@ main h2 {
   border-width: 3px;
 }
 
+.recent li {
+  display: flex;
+  align-items: center;
+}
+
 .recent .link-item {
+  flex: 1;
+  min-width: 0;
   padding-block: 0.5rem;
+}
+
+/* 行の右端の削除ボタン。行を押して遊ぶことと区別するため、矢印は出さない */
+.recent .link-item::after {
+  content: none;
+}
+
+.recent .remove {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+}
+
+.recent .remove:hover {
+  color: var(--ink);
 }
 
 /* 設定 */

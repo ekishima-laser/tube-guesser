@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { Channel } from '../../shared/types.ts'
 import { fetchChannel } from '../api.ts'
-import { loadRecent } from '../recent.ts'
+import { loadRecent, removeRecent } from '../recent.ts'
 import { ChannelLabel } from './ChannelLabel.tsx'
-import { SearchIcon } from './icons.tsx'
+import { CloseIcon, SearchIcon } from './icons.tsx'
 
 type Props = { initialQuery: string; onChoose: (channel: Channel) => void }
 
@@ -20,7 +20,7 @@ export function Home({ initialQuery, onChoose }: Props) {
   const [lookup, setLookup] = useState<Lookup>(
     initialQuery ? { state: 'loading' } : { state: 'idle' },
   )
-  const [recent] = useState(loadRecent)
+  const [recent, setRecent] = useState(loadRecent)
 
   useEffect(() => {
     if (!request.query) return
@@ -105,6 +105,15 @@ export function Home({ initialQuery, onChoose }: Props) {
               <li key={channel.id}>
                 <button type="button" className="link-item" onClick={() => onChoose(channel)}>
                   <ChannelLabel channel={channel} />
+                </button>
+                <button
+                  type="button"
+                  className="quiet remove"
+                  aria-label={`${channel.title}を履歴から削除`}
+                  title="履歴から削除"
+                  onClick={() => setRecent(removeRecent(channel.id))}
+                >
+                  <CloseIcon />
                 </button>
               </li>
             ))}

@@ -34,3 +34,10 @@ export function saveRecent(channel: Channel) {
   const others = load().filter((e) => e.channel.id !== channel.id)
   store([{ channel, savedAt: Date.now() }, ...others].slice(0, LIMIT))
 }
+
+/** 履歴から1件消し、残りを返す */
+export function removeRecent(channelId: string): Channel[] {
+  const rest = load().filter((e) => e.channel.id !== channelId)
+  store(rest)
+  return rest.map((e) => e.channel)
+}
