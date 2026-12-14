@@ -223,6 +223,7 @@ main h2 {
 
 .site-footer nav a {
   padding: 0.5rem 0;
+  white-space: nowrap;
 }
 
 .legal {
@@ -250,7 +251,8 @@ main h2 {
   margin-top: 0.75rem;
 }
 
-.legal .date {
+/* 最後の段落は制定日などなので、薄く表示する */
+.legal > p:last-child {
   margin-top: 2rem;
   color: var(--muted);
 }

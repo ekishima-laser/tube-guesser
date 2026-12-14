@@ -44,6 +44,12 @@ export function Page({ onLogo, headerEnd, game, wide, children }: Props) {
           <a href="/privacy" target="_blank">
             プライバシーポリシー
           </a>
+          <a href="/streaming" target="_blank">
+            配信・動画で利用したい方へ
+          </a>
+          <a href="/similar-sites" target="_blank">
+            このサイトをパクりたい方へ
+          </a>
         </nav>
       </footer>
     </div>
