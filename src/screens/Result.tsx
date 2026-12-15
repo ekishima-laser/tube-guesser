@@ -7,6 +7,7 @@ import { channelUrl, shareText, xPostUrl } from '../share.ts'
 import { thumbnailUrl } from '../thumbnail.ts'
 import { ChannelLabel } from './ChannelLabel.tsx'
 import { CopyLink } from './CopyLink.tsx'
+import { ScoreBar } from './ScoreBar.tsx'
 import { ScoreTable } from './ScoreTable.tsx'
 import { useCountUp } from './useCountUp.ts'
 import {
@@ -118,7 +119,10 @@ export function Result({ channel, game, answers, onRetry, onSettings, onHome }: 
                       <span className="row-title">{video.title}</span>
                       <span className="row-date">{formatDate(video.publishedAt)}</span>
                     </span>
-                    <strong>{formatScore(answer.breakdown.score)}点</strong>
+                    <span className="row-score">
+                      <strong>{formatScore(answer.breakdown.score)}点</strong>
+                      <ScoreBar score={answer.breakdown.score} />
+                    </span>
                   </summary>
                   <div className="breakdown-detail">
                     <ScoreTable answer={answer} />
