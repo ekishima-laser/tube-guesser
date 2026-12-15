@@ -20,6 +20,16 @@ export type ChannelVideos = {
   channel: Channel
   /** 新しい順 */
   videos: Video[]
+  /** 続きを取得して本数を増やせる */
+  more: boolean
+}
+
+/** 本数を増やした結果 */
+export type MoreVideos = {
+  /** 新しい順。増やせなかったときは null */
+  videos: Video[] | null
+  /** 続けて呼び出すと、さらに増やせる */
+  more: boolean
 }
 
 export type ApiErrorCode =

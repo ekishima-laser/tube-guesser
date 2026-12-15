@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:api": "wrangler pages dev public --port 8788 --kv CACHE",
+    "dev:api": "wrangler pages dev public --port 8788 --kv CACHE --d1 DB",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "vitest run"

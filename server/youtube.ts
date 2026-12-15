@@ -42,9 +42,11 @@ type ErrorResponse = { error?: { message?: string; errors?: { reason?: string }[
 
 const QUOTA_REASONS = ['quotaExceeded', 'dailyLimitExceeded', 'rateLimitExceeded']
 
-export function createYouTube(apiKey: string): YouTube {
+/** onCall は呼び出しのたびに呼ばれる。エラーになった呼び出しも1ユニット以上消費する */
+export function createYouTube(apiKey: string, onCall: () => void): YouTube {
   /** 1回の呼び出しで1ユニット消費する。404は null を返す */
   async function call<T>(resource: string, params: Record<string, string>): Promise<T | null> {
+    onCall()
     const response = await fetch(`${ENDPOINT}${resource}?${new URLSearchParams(params)}`, {
       headers: { 'X-Goog-Api-Key': apiKey },
     })

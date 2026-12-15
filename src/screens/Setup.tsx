@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Channel, Video, VideoType } from '../../shared/types.ts'
-import { fetchVideos } from '../api.ts'
+import { fetchMoreVideos, fetchVideos } from '../api.ts'
 import { listCandidates, questionCount } from '../game/questions.ts'
 import type { Bias, QuestionCount, Settings } from '../game/settings.ts'
 import { channelUrl } from '../share.ts'
@@ -39,10 +39,22 @@ export function Setup({ channel, settings, onChange, onStart, onHome }: Props) {
 
   useEffect(() => {
     const controller = new AbortController()
-    fetchVideos(channel.id, controller.signal).then(
-      (data) => setVideos(data.videos),
+    const { signal } = controller
+    // 裏で本数を増やす。取り直しと続きの取得で、最大2回呼び出す。失敗しても今の本数で遊べる
+    const extend = async () => {
+      for (let i = 0; i < 2; i++) {
+        const more = await fetchMoreVideos(channel.id, signal)
+        if (more.videos) setVideos(more.videos)
+        if (!more.more) return
+      }
+    }
+    fetchVideos(channel.id, signal).then(
+      (data) => {
+        setVideos(data.videos)
+        if (data.more) extend().catch(() => {})
+      },
       (reason: Error) => {
-        if (!controller.signal.aborted) setError(reason.message)
+        if (!signal.aborted) setError(reason.message)
       },
     )
     return () => controller.abort()
