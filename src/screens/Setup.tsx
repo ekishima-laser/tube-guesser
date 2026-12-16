@@ -178,6 +178,18 @@ export function Setup({ channel, settings, onChange, onStart, onHome }: Props) {
           </label>
         </fieldset>
 
+        <fieldset className="setting-group">
+          <legend>配信者向け</legend>
+          <label className="setting-row">
+            <input
+              type="checkbox"
+              checked={settings.commentSpace}
+              onChange={(event) => set({ commentSpace: event.target.checked })}
+            />
+            コメントを表示するスペースを空ける
+          </label>
+        </fieldset>
+
         <div className="start" aria-live="polite">
           {error ? (
             <p className="notice error">{error}</p>

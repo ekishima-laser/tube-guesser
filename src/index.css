@@ -978,6 +978,13 @@ a.player > span {
   min-height: 0;
 }
 
+.comment-space {
+  flex: 0 0 25%;
+  margin-bottom: 0.5rem;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+}
+
 .list-bar {
   display: flex;
   align-items: center;
@@ -1432,6 +1439,13 @@ a.player > span {
 }
 
 /* 動きを減らす設定の端末では、アニメーションを止める。読み込み中の回転だけはゆっくり続ける */
+/* コメントを表示するスペースを空ける設定では、各問の結果をその下から始める。狭い画面では空けない */
+@media (min-width: 761px) {
+  .with-comment-space .split-main {
+    padding-top: 25dvh;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

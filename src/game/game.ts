@@ -17,6 +17,8 @@ export type Game = {
   questions: Video[]
   /** タイトルの「【」「】」をはじめから見せる */
   showBrackets: boolean
+  /** ゲーム画面にコメントを表示するスペースを空ける */
+  commentSpace: boolean
 }
 
 export type Answer = {
@@ -33,7 +35,12 @@ export type Answer = {
 export function createGame(videos: Video[], settings: Settings): Game | null {
   const questions = pickQuestions(videos, settings)
   if (!questions) return null
-  return { list: listVideos(videos, settings), questions, showBrackets: settings.showBrackets }
+  return {
+    list: listVideos(videos, settings),
+    questions,
+    showBrackets: settings.showBrackets,
+    commentSpace: settings.commentSpace,
+  }
 }
 
 type AnswerInput = {

@@ -220,6 +220,8 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
         </section>
 
         <section className="list" aria-label="投稿された動画">
+          {/* 配信ソフトでコメントを重ねるための空きスペース */}
+          {game.commentSpace && <div className="comment-space" aria-hidden="true" />}
           <VideoList
             videos={list}
             listRef={listRef}

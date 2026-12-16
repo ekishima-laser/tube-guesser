@@ -16,6 +16,8 @@ export type Settings = {
   excludeWord: WordFilter
   /** 指定した言葉を含む動画だけを出題する */
   includeWord: WordFilter
+  /** ゲーム画面にコメントを表示するスペースを空ける */
+  commentSpace: boolean
 }
 
 /** 言葉による絞り込み。word は入力したまま保存する */
@@ -39,6 +41,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showBrackets: false,
   excludeWord: OFF,
   includeWord: OFF,
+  commentSpace: false,
 }
 
 const KEY = 'settings'
@@ -62,6 +65,7 @@ export function loadSettings(): Settings {
       showBrackets: typeof saved.showBrackets === 'boolean' ? saved.showBrackets : d.showBrackets,
       excludeWord: wordFilterOf(saved.excludeWord),
       includeWord: wordFilterOf(saved.includeWord),
+      commentSpace: typeof saved.commentSpace === 'boolean' ? saved.commentSpace : d.commentSpace,
     }
   } catch {
     return DEFAULT_SETTINGS

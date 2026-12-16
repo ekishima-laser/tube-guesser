@@ -41,7 +41,7 @@ export function Result({ channel, game, answers, onRetry, onSettings, onHome }: 
   const maxText = formatScore(totalScore(game.questions.length))
 
   return (
-    <div className="split result-page">
+    <div className={`split result-page${game.commentSpace ? ' with-comment-space' : ''}`}>
       <aside className="split-side">
         <h1>
           <ChannelLabel channel={channel} />
