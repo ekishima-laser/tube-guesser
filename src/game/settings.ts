@@ -12,6 +12,22 @@ export type Settings = {
   includeFirst: boolean
   excludeDated: boolean
   showBrackets: boolean
+  /** 指定した言葉を含む動画を出題しない */
+  excludeWord: WordFilter
+  /** 指定した言葉を含む動画だけを出題する */
+  includeWord: WordFilter
+}
+
+/** 言葉による絞り込み。word は入力したまま保存する */
+export type WordFilter = { on: boolean; word: string }
+
+const OFF: WordFilter = { on: false, word: '' }
+
+const wordFilterOf = (saved: unknown): WordFilter => {
+  const f = saved as Partial<WordFilter> | undefined
+  return typeof f?.on === 'boolean' && typeof f.word === 'string'
+    ? { on: f.on, word: f.word }
+    : OFF
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -21,6 +37,8 @@ export const DEFAULT_SETTINGS: Settings = {
   includeFirst: false,
   excludeDated: false,
   showBrackets: false,
+  excludeWord: OFF,
+  includeWord: OFF,
 }
 
 const KEY = 'settings'
@@ -42,6 +60,8 @@ export function loadSettings(): Settings {
       includeFirst: typeof saved.includeFirst === 'boolean' ? saved.includeFirst : d.includeFirst,
       excludeDated: typeof saved.excludeDated === 'boolean' ? saved.excludeDated : d.excludeDated,
       showBrackets: typeof saved.showBrackets === 'boolean' ? saved.showBrackets : d.showBrackets,
+      excludeWord: wordFilterOf(saved.excludeWord),
+      includeWord: wordFilterOf(saved.includeWord),
     }
   } catch {
     return DEFAULT_SETTINGS

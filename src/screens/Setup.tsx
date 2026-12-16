@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Channel, Video, VideoType } from '../../shared/types.ts'
 import { fetchMoreVideos, fetchVideos } from '../api.ts'
 import { listCandidates, questionCount } from '../game/questions.ts'
-import type { Bias, QuestionCount, Settings } from '../game/settings.ts'
+import type { Bias, QuestionCount, Settings, WordFilter } from '../game/settings.ts'
 import { channelUrl } from '../share.ts'
 import { ChannelLabel } from './ChannelLabel.tsx'
 import { CopyLink } from './CopyLink.tsx'
@@ -143,11 +143,23 @@ export function Setup({ channel, settings, onChange, onStart, onHome }: Props) {
           <label className="setting-row">
             <input
               type="checkbox"
-              checked={settings.includeFirst}
-              onChange={(event) => set({ includeFirst: event.target.checked })}
+              checked={settings.showBrackets}
+              onChange={(event) => set({ showBrackets: event.target.checked })}
             />
-            最初の動画を必ず出題する
+            動画タイトルの「 【 」と「 】 」をはじめから表示する
           </label>
+          <WordSetting
+            label="指定した言葉を含む動画を出題しない"
+            placeholder="朝活"
+            filter={settings.excludeWord}
+            onChange={(excludeWord) => set({ excludeWord })}
+          />
+          <WordSetting
+            label="指定した言葉を含む動画を出題する"
+            placeholder="雑談"
+            filter={settings.includeWord}
+            onChange={(includeWord) => set({ includeWord })}
+          />
           <label className="setting-row">
             <input
               type="checkbox"
@@ -159,10 +171,10 @@ export function Setup({ channel, settings, onChange, onStart, onHome }: Props) {
           <label className="setting-row">
             <input
               type="checkbox"
-              checked={settings.showBrackets}
-              onChange={(event) => set({ showBrackets: event.target.checked })}
+              checked={settings.includeFirst}
+              onChange={(event) => set({ includeFirst: event.target.checked })}
             />
-            動画タイトルの「 【 」と「 】 」をはじめから表示する
+            最初の動画を必ず出題する
           </label>
         </fieldset>
 
@@ -190,5 +202,39 @@ export function Setup({ channel, settings, onChange, onStart, onHome }: Props) {
         </div>
       </section>
     </div>
+  )
+}
+
+type WordSettingProps = {
+  label: string
+  placeholder: string
+  filter: WordFilter
+  onChange: (filter: WordFilter) => void
+}
+
+/** 言葉による絞り込みのオン・オフと、言葉の入力欄 */
+function WordSetting({ label, placeholder, filter, onChange }: WordSettingProps) {
+  return (
+    <>
+      <label className="setting-row">
+        <input
+          type="checkbox"
+          checked={filter.on}
+          onChange={(event) => onChange({ ...filter, on: event.target.checked })}
+        />
+        {label}
+      </label>
+      {filter.on && (
+        <div className="setting-words">
+          <input
+            type="text"
+            value={filter.word}
+            placeholder={placeholder}
+            aria-label={label}
+            onChange={(event) => onChange({ ...filter, word: event.target.value })}
+          />
+        </div>
+      )}
+    </>
   )
 }

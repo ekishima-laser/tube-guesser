@@ -1,14 +1,32 @@
 import type { Video } from '../../shared/types.ts'
 import { hasDate } from './datedTitle.ts'
-import type { Bias, Settings } from './settings.ts'
+import type { Bias, Settings, WordFilter } from './settings.ts'
 
 /** ②リストに並べる動画 */
 export const listVideos = (videos: Video[], settings: Settings) =>
   videos.filter((v) => settings.types.includes(v.type))
 
+/** 全角・半角と大文字・小文字を区別しないようにそろえる */
+const normalize = (text: string) => text.normalize('NFKC').toLowerCase()
+
+/** 絞り込みに使う言葉。オフか、言葉がなければ null */
+function wordOf(filter: WordFilter): string | null {
+  const word = normalize(filter.word).trim()
+  return filter.on && word ? word : null
+}
+
 /** 出題の候補にする動画 */
-export const listCandidates = (videos: Video[], settings: Settings) =>
-  listVideos(videos, settings).filter((v) => !settings.excludeDated || !hasDate(v.title))
+export function listCandidates(videos: Video[], settings: Settings): Video[] {
+  const excluded = wordOf(settings.excludeWord)
+  const included = wordOf(settings.includeWord)
+  return listVideos(videos, settings).filter((v) => {
+    if (settings.excludeDated && hasDate(v.title)) return false
+    const title = normalize(v.title)
+    if (excluded && title.includes(excluded)) return false
+    if (included && !title.includes(included)) return false
+    return true
+  })
+}
 
 /** 出題する本数。候補が足りないときも、設定どおりの本数を返す */
 export const questionCount = (settings: Settings, candidates: number) =>

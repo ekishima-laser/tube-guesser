@@ -14,9 +14,9 @@ import {
   titleLoss,
 } from './reveal.ts'
 import { answerOf } from './game.ts'
-import { listVideos, pickQuestions } from './questions.ts'
+import { listCandidates, listVideos, pickQuestions } from './questions.ts'
 import { missLoss, missRatio, scoreBreakdown, timeLoss } from './score.ts'
-import { DEFAULT_SETTINGS } from './settings.ts'
+import { DEFAULT_SETTINGS, type Settings } from './settings.ts'
 
 const DAY = 24 * 60 * 60 * 1000
 const NOW = Date.parse('2026-01-01T00:00:00Z')
@@ -75,6 +75,23 @@ describe('出題', () => {
     const settings = { ...DEFAULT_SETTINGS, excludeDated: true }
     expect(pickQuestions(videos, settings)!.some((v) => v.id === 'd')).toBe(false)
     expect(listVideos(videos, settings)).toHaveLength(6)
+  })
+
+  test('指定した言葉で出題を絞り込み、リストには残す', () => {
+    const videos = [
+      video('a', 1, 'video', '【歌ってみた】新曲'),
+      video('b', 2, 'video', 'ゲーム実況 Part1'),
+      video('c', 3, 'video', 'ＰＡＲＴ２ 雑談'),
+    ]
+    const ids = (settings: Partial<Settings>) =>
+      listCandidates(videos, { ...DEFAULT_SETTINGS, ...settings }).map((v) => v.id)
+    // 全角・半角と大文字・小文字は区別しない
+    expect(ids({ excludeWord: { on: true, word: 'part' } })).toEqual(['a'])
+    expect(ids({ includeWord: { on: true, word: ' 歌って ' } })).toEqual(['a'])
+    expect(ids({ includeWord: { on: true, word: 'part' }, excludeWord: { on: true, word: '雑談' } })).toEqual(['b'])
+    // オフか言葉が空なら絞り込まない
+    expect(ids({ excludeWord: { on: false, word: 'part' }, includeWord: { on: true, word: ' ' } })).toHaveLength(3)
+    expect(listVideos(videos, { ...DEFAULT_SETTINGS, includeWord: { on: true, word: '歌' } })).toHaveLength(3)
   })
 
   test('最初の動画を必ず、順番を固定せずに出題する', () => {
