@@ -5,8 +5,9 @@ import { answerOf, type Answer, type Game } from '../game/game.ts'
 import {
   initialReveal,
   MEDIA_LOSS,
-  nextTitle,
+  revealAt,
   revealLosses,
+  revealNext,
   splitTitle,
 } from '../game/reveal.ts'
 import { animateScroll } from '../scroll.ts'
@@ -190,10 +191,9 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
             <div className="question-text">
               <QuestionTitle
                 chars={titleChars}
-                shown={answered ? titleChars.length : reveal.title}
-                onReveal={(step) =>
-                  setReveal({ ...reveal, title: nextTitle(reveal.title, titleChars.length, step) })
-                }
+                shown={answered ? titleChars.map(() => true) : reveal.title}
+                onRevealNext={(step) => setReveal({ ...reveal, title: revealNext(reveal.title, step) })}
+                onRevealAt={(i) => setReveal({ ...reveal, title: revealAt(reveal.title, i) })}
               />
               {answer ? (
                 <Stats time={formatSeconds(answer.seconds)} score={answer.breakdown.score} />

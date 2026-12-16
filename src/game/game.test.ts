@@ -3,7 +3,15 @@ import type { Video, VideoType } from '../../shared/types.ts'
 import { hasDate } from './datedTitle.ts'
 import { groupByMonth, monthTarget, yearTarget } from './months.ts'
 import { formatGap } from '../format.ts'
-import { initialReveal, mediaLoss, nextTitle, splitTitle, titleLoss } from './reveal.ts'
+import {
+  initialReveal,
+  mediaLoss,
+  revealAt,
+  revealNext,
+  shownCount,
+  splitTitle,
+  titleLoss,
+} from './reveal.ts'
 import { answerOf } from './game.ts'
 import { listVideos, pickQuestions } from './questions.ts'
 import { missLoss, missRatio, scoreBreakdown, timeLoss } from './score.ts'
@@ -121,7 +129,7 @@ describe('得点', () => {
       question,
       picked: video('a', 1100),
       seconds: 75.5,
-      reveal: { media: 1, title: 15 },
+      reveal: { media: 1, title: revealNext(initialReveal(40).title, 10) },
       titleLength: 40,
       listLength: 400,
       now: NOW,
@@ -148,11 +156,19 @@ describe('得点', () => {
 
 describe('情報の表示', () => {
   test('タイトルは5文字から開き、文字数を超えない', () => {
-    expect(initialReveal(40).title).toBe(5)
-    expect(initialReveal(3).title).toBe(3)
-    expect(nextTitle(5, 40, 1)).toBe(6)
-    expect(nextTitle(5, 40, 10)).toBe(15)
-    expect(nextTitle(35, 40, 10)).toBe(40)
+    const title = initialReveal(40).title
+    expect(shownCount(title)).toBe(5)
+    expect(shownCount(initialReveal(3).title)).toBe(3)
+    expect(shownCount(revealNext(title, 1))).toBe(6)
+    expect(shownCount(revealNext(title, 10))).toBe(15)
+    expect(shownCount(revealNext(revealNext(title, 30), 10))).toBe(40)
+  })
+
+  test('任意の位置の文字を開け、前から開くときは見えていない文字を飛ばさない', () => {
+    const title = revealAt(initialReveal(10).title, 7)
+    expect(title[7]).toBe(true)
+    expect(shownCount(title)).toBe(6)
+    expect(revealNext(title, 3).map(Number)).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1, 0])
   })
 
   test('絵文字は1文字として数える', () => {
@@ -160,8 +176,8 @@ describe('情報の表示', () => {
   })
 
   test('映像は1段階200点、タイトルは1文字20点（最大600点）減る', () => {
-    expect(mediaLoss({ media: 0, title: 5 })).toBe(0)
-    expect(mediaLoss({ media: 2, title: 5 })).toBe(400)
+    expect(mediaLoss({ media: 0, title: [] })).toBe(0)
+    expect(mediaLoss({ media: 2, title: [] })).toBe(400)
     expect(titleLoss(5, 40)).toBe(0)
     expect(titleLoss(20, 40)).toBe(300)
     expect(titleLoss(40, 40)).toBe(600)

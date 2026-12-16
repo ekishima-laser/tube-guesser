@@ -607,11 +607,49 @@ a.player > span {
   white-space: nowrap;
 }
 
-.title-rest {
-  color: var(--muted);
-  white-space: nowrap;
-  font-size: 0.875rem;
-  font-weight: normal;
+.title-panel {
+  display: inline-block;
+  width: 0.9em;
+  height: 1.1em;
+  margin: 0 0.05em;
+  padding: 0;
+  min-height: 0;
+  vertical-align: -0.15em;
+  border: none;
+  border-radius: 4px;
+  /* 光の帯を右から左へ通して、押せる札であることを示す */
+  background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.5) 50%, transparent 65%)
+    color-mix(in srgb, var(--accent) 75%, var(--surface));
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  /* 下端に厚みをつけて、浮き出たボタンに見せる */
+  box-shadow: inset 0 -0.14em 0 rgb(0 0 0 / 0.25);
+  cursor: pointer;
+  transition:
+    translate 0.1s,
+    filter 0.1s,
+    box-shadow 0.1s;
+  animation: panel-shine 0.8s ease-out calc(0.3s + var(--i) * 30ms) both;
+}
+
+.title-panel:hover,
+.title-panel:focus-visible {
+  translate: 0 -0.06em;
+  filter: brightness(1.15);
+}
+
+.title-panel:active {
+  translate: 0 0.06em;
+  box-shadow: inset 0 -0.04em 0 rgb(0 0 0 / 0.25);
+}
+
+@keyframes panel-shine {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
 }
 
 .reveal-media {
@@ -1425,11 +1463,7 @@ a.player > span {
   }
 
   .question-text h1 {
-    display: -webkit-box;
-    overflow: hidden;
     font-size: 1.125rem;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
   }
 
   .month-nav {

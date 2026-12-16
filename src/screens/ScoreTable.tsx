@@ -1,5 +1,6 @@
 import { formatGap, formatScore, formatSeconds } from '../format.ts'
 import type { Answer } from '../game/game.ts'
+import { shownCount } from '../game/reveal.ts'
 import { MAX_SCORE } from '../game/score.ts'
 
 type Props = { answer: Answer }
@@ -38,7 +39,7 @@ export function ScoreTable({ answer }: Props) {
         <tr>
           {/* 項目名は空欄なので、値を左の列までつなげて幅を節約する */}
           <td colSpan={2}>
-            タイトル {reveal.title}
+            タイトル {shownCount(reveal.title)}
             <small> / {titleLength}文字</small>
           </td>
           <td>{loss(titleLoss)}</td>
