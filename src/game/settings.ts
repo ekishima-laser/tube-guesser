@@ -83,3 +83,45 @@ export function saveSettings(settings: Settings) {
     // 保存できない環境では毎回初期値から始める
   }
 }
+
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
+
+/** 共有リンクの s に入れる値。言葉以外の出題設定をビットに詰め、2文字にする */
+function packSettings(settings: Settings): string {
+  const types = TYPES.reduce((bits, t, i) => bits | (settings.types.includes(t) ? 1 << i : 0), 0)
+  const bits =
+    COUNTS.indexOf(settings.count) |
+    (types << 2) |
+    (BIASES.indexOf(settings.bias) << 5) |
+    (Number(settings.includeFirst) << 7) |
+    (Number(settings.excludeDated) << 8) |
+    (Number(settings.showBrackets) << 9)
+  return B64[bits & 63] + B64[bits >> 6]
+}
+
+function unpackSettings(code: string): Partial<Settings> | null {
+  if (code.length !== 2) return null
+  const [low, high] = [B64.indexOf(code[0]), B64.indexOf(code[1])]
+  if (low < 0 || high < 0) return null
+  const bits = low | (high << 6)
+  const bias = BIASES[(bits >> 5) & 3]
+  if (!bias) return null
+  return {
+    count: COUNTS[bits & 3],
+    types: TYPES.filter((_, i) => bits & (1 << (i + 2))),
+    bias,
+    includeFirst: Boolean(bits & (1 << 7)),
+    excludeDated: Boolean(bits & (1 << 8)),
+    showBrackets: Boolean(bits & (1 << 9)),
+  }
+}
+
+/** 共有リンクに付ける出題設定。不快な言葉を広めないよう、言葉の設定は付けない */
+export const settingsQuery = (settings: Settings) => `&s=${packSettings(settings)}`
+
+/** 共有リンクの出題設定。言葉と配信者向けの設定はオフにする。出題設定がなければ null */
+export function settingsFromQuery(params: URLSearchParams): Settings | null {
+  const code = params.get('s')
+  const packed = code === null ? null : unpackSettings(code)
+  return packed && { ...DEFAULT_SETTINGS, ...packed }
+}

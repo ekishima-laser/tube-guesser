@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import type { Channel } from '../../shared/types.ts'
 import { formatDate, formatScore } from '../format.ts'
 import type { Answer, Game } from '../game/game.ts'
+import type { Settings } from '../game/settings.ts'
 import { totalScore } from '../game/score.ts'
 import { channelUrl, shareText, xPostUrl } from '../share.ts'
 import { thumbnailUrl } from '../thumbnail.ts'
@@ -23,6 +24,7 @@ import {
 type Props = {
   channel: Channel
   game: Game
+  settings: Settings
   answers: Answer[]
   onRetry: () => void
   onSettings: () => void
@@ -32,10 +34,10 @@ type Props = {
 /** 合計点の数え上げにかける時間。CSSの .result-page の待ち時間もこれに合わせる */
 const TOTAL_COUNT_UP_MS = 1200
 
-export function Result({ channel, game, answers, onRetry, onSettings, onHome }: Props) {
+export function Result({ channel, game, settings, answers, onRetry, onSettings, onHome }: Props) {
   const total = answers.reduce((sum, a) => sum + a.breakdown.score, 0)
   const text = shareText(channel, total, game.questions.length)
-  const url = channelUrl(channel)
+  const url = channelUrl(channel, settings)
   const shownTotal = useCountUp(total, TOTAL_COUNT_UP_MS)
   const totalText = formatScore(total)
   const maxText = formatScore(totalScore(game.questions.length))

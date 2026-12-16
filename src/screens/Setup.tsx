@@ -79,7 +79,7 @@ export function Setup({ channel, settings, onChange, onStart, onHome }: Props) {
         </h1>
         <ul className="link-list side-links">
           <li>
-            <CopyLink url={channelUrl(channel)} className="link-item" icon={<LinkIcon />} />
+            <CopyLink url={channelUrl(channel, settings)} className="link-item" icon={<LinkIcon />} />
           </li>
           <li>
             <button type="button" className="link-item" onClick={onHome}>

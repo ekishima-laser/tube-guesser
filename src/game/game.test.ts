@@ -16,7 +16,7 @@ import {
 import { answerOf } from './game.ts'
 import { listCandidates, listVideos, pickQuestions } from './questions.ts'
 import { missLoss, missRatio, scoreBreakdown, timeLoss } from './score.ts'
-import { DEFAULT_SETTINGS, type Settings } from './settings.ts'
+import { DEFAULT_SETTINGS, settingsFromQuery, settingsQuery, type Settings } from './settings.ts'
 
 const DAY = 24 * 60 * 60 * 1000
 const NOW = Date.parse('2026-01-01T00:00:00Z')
@@ -258,5 +258,39 @@ describe('年月での移動', () => {
     expect(groups[yearTarget(groups, 3, 1)!]).toMatchObject({ year: 2023, month: 3 })
     // 2025年5月から先頭側には年がない
     expect(yearTarget(groups, 0, -1)).toBeNull()
+  })
+})
+
+describe('共有リンクの出題設定', () => {
+  const roundTrip = (settings: Settings) =>
+    settingsFromQuery(new URLSearchParams(settingsQuery(settings).slice(1)))
+
+  test('出題設定を短く詰めて復元し、言葉と配信者向けの設定はオフにする', () => {
+    const settings: Settings = {
+      count: 'all',
+      types: ['video', 'live'],
+      bias: 'old',
+      includeFirst: true,
+      excludeDated: true,
+      showBrackets: true,
+      excludeWord: { on: true, word: ' 朝活 ' },
+      includeWord: { on: false, word: '雑談' },
+      commentSpace: true,
+      faceSpace: true,
+    }
+    expect(settingsQuery(settings)).toMatch(/^&s=..$/)
+    expect(roundTrip(settings)).toEqual({
+      ...settings,
+      excludeWord: { on: false, word: '' },
+      includeWord: { on: false, word: '' },
+      commentSpace: false,
+      faceSpace: false,
+    })
+  })
+
+  test('初期値でも出題設定を付け、読めない値は使わない', () => {
+    expect(roundTrip({ ...DEFAULT_SETTINGS, faceSpace: true })).toEqual(DEFAULT_SETTINGS)
+    expect(settingsFromQuery(new URLSearchParams('c=@a'))).toBeNull()
+    expect(settingsFromQuery(new URLSearchParams('s=!!'))).toBeNull()
   })
 })
