@@ -1,8 +1,31 @@
 # つべげっさー
 
-YouTube動画の投稿時期を当てるゲーム。仕様は [docs/spec.md](docs/spec.md) を参照。
+YouTubeチャンネルの動画の投稿時期を当てるゲーム。
+
+出題された動画を、そのチャンネルの動画を投稿順に並べたリストから探して選ぶ。選んだ動画と出題動画の投稿日時が近いほど、また早く答えるほど得点が高い。サムネイルやタイトルの文字を開くと手がかりが増えるが、得点は下がる。
+
+## 機能
+
+- @ハンドル、チャンネルURL、動画URLでチャンネルを指定
+- 出題数・動画の種類（通常動画・Shorts・ライブ配信）・出題の偏りなどの設定
+- 結果のXへの投稿と、出題設定付きの共有リンク
+- 配信者向けの設定（コメントや配信者を映すスペース、1問だけのお試し）
+
+詳しい仕様は [docs/spec.md](docs/spec.md) を参照。
+
+## 技術構成
+
+React + TypeScript + Vite の画面と、Cloudflare Pages Functions のAPIで動く。動画の情報は YouTube Data API v3 で取得し、Cloudflare KV に保存する。
 
 ## 開発
+
+Node.js のバージョンは [.node-version](.node-version) を参照。
+
+YouTube Data API v3 のAPIキーを `.dev.vars` に書く（Gitには含めない）。
+
+```
+YOUTUBE_API_KEY=<APIキー>
+```
 
 ```powershell
 npm install
@@ -16,15 +39,12 @@ npm run dev       # 画面 http://localhost:5173
 | `npm run lint` | 静的解析 |
 | `npm test` | テスト |
 
-## チャンネルの除外
+## ドキュメント
 
-1. 依頼されたチャンネルの概要欄に「TubeGuesser削除依頼申請中」とあることを確認する。
-2. チャンネルIDを環境変数 `BLOCKED_CHANNELS`（カンマ区切り）に追加して再デプロイする。
-3. 保存データを削除する。
+- [docs/spec.md](docs/spec.md): 仕様
+- [docs/operations.md](docs/operations.md): 運用（チャンネルの除外など）
+- [content/](content/): 利用規約などのページの文章
 
-   ```powershell
-   npx wrangler kv key delete --binding CACHE --remote "channel:<チャンネルID>"
-   npx wrangler kv key delete --binding CACHE --remote "handle:<小文字にした@ハンドル>"
-   ```
+## 類似サイトの作成
 
-各拠点にキャッシュされた応答は、最長1時間で消える。
+同じ仕組みのゲームは、許可や連絡なしに作れる。ただし「つべげっさー」の名前は使えない。詳しくは [類似サイトの作成について](content/similar-sites.md) を参照。
