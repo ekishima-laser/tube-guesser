@@ -2,11 +2,19 @@ import { useEffect, useState } from 'react'
 import type { Channel, Video, VideoType } from '../../shared/types.ts'
 import { fetchMoreVideos, fetchVideos } from '../api.ts'
 import { listCandidates, questionCount } from '../game/questions.ts'
-import type { Bias, QuestionCount, Settings, WordFilter } from '../game/settings.ts'
+import type { Settings, WordFilter } from '../game/settings.ts'
 import { channelUrl } from '../share.ts'
 import { ChannelLabel } from './ChannelLabel.tsx'
 import { CopyLink } from './CopyLink.tsx'
 import { LinkIcon, SearchIcon } from './icons.tsx'
+import {
+  BIASES,
+  COUNTS,
+  EXCLUDE_DATED,
+  INCLUDE_FIRST,
+  SHOW_BRACKETS,
+  TYPES,
+} from './settingLabels.ts'
 
 type Props = {
   channel: Channel
@@ -15,23 +23,6 @@ type Props = {
   onStart: (videos: Video[]) => void
   onHome: () => void
 }
-
-const TYPES: [VideoType, string][] = [
-  ['video', '通常動画'],
-  ['short', 'Shorts'],
-  ['live', 'ライブ配信'],
-]
-const COUNTS: [QuestionCount, string][] = [
-  [5, '5問'],
-  [10, '10問'],
-  [20, '20問'],
-  ['all', 'すべての動画'],
-]
-const BIASES: [Bias, string][] = [
-  ['even', '均等'],
-  ['recent', '最近の動画が多め'],
-  ['old', '古い動画が多め'],
-]
 
 export function Setup({ channel, settings, onChange, onStart, onHome }: Props) {
   const [videos, setVideos] = useState<Video[] | null>(null)
@@ -150,7 +141,7 @@ export function Setup({ channel, settings, onChange, onStart, onHome }: Props) {
               checked={settings.showBrackets}
               onChange={(event) => set({ showBrackets: event.target.checked })}
             />
-            動画タイトルの「 【 」と「 】 」をはじめから表示する
+            {SHOW_BRACKETS}
           </label>
           <WordSetting
             label="指定した言葉を含む動画を出題しない"
@@ -170,7 +161,7 @@ export function Setup({ channel, settings, onChange, onStart, onHome }: Props) {
               checked={settings.excludeDated}
               onChange={(event) => set({ excludeDated: event.target.checked })}
             />
-            タイトルに日付がある動画を出題しない
+            {EXCLUDE_DATED}
           </label>
           <label className="setting-row">
             <input
@@ -178,7 +169,7 @@ export function Setup({ channel, settings, onChange, onStart, onHome }: Props) {
               checked={settings.includeFirst}
               onChange={(event) => set({ includeFirst: event.target.checked })}
             />
-            最初の動画を必ず出題する
+            {INCLUDE_FIRST}
           </label>
         </fieldset>
 

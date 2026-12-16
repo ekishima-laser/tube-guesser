@@ -1244,6 +1244,24 @@ a.player > span {
   margin-top: 0;
 }
 
+.applied-settings {
+  margin-bottom: 1.5rem;
+}
+
+.applied-settings ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+}
+
+.applied-settings li {
+  padding: 0.125rem 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+}
+
 /* 結果画面: 合計点が数え上がって弾む → 共有などのリンクが出る。各問の結果は上から順に出す */
 .result-page .total strong {
   display: inline-block;
@@ -1467,10 +1485,11 @@ a.player > span {
 }
 
 /* 動きを減らす設定の端末では、アニメーションを止める。読み込み中の回転だけはゆっくり続ける */
-/* コメントを表示するスペースを空ける設定では、各問の結果をその下から始める。狭い画面では空けない */
+/* コメントを表示するスペースを空ける設定では、適用中の設定の右にスペースを空け、各問の結果をその下から始める。狭い画面では空けない */
 @media (min-width: 761px) {
-  .with-comment-space .split-main {
-    padding-top: 25dvh;
+  .with-comment-space .applied-settings {
+    min-height: 25dvh;
+    padding-right: 50%;
   }
 }
 

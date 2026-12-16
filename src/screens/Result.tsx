@@ -2,7 +2,8 @@ import type { CSSProperties } from 'react'
 import type { Channel } from '../../shared/types.ts'
 import { formatDate, formatScore } from '../format.ts'
 import type { Answer, Game } from '../game/game.ts'
-import type { Settings } from '../game/settings.ts'
+import type { Settings, WordFilter } from '../game/settings.ts'
+import { BIASES, COUNTS, EXCLUDE_DATED, INCLUDE_FIRST, SHOW_BRACKETS, TYPES } from './settingLabels.ts'
 import { totalScore } from '../game/score.ts'
 import { channelUrl, shareText, xPostUrl } from '../share.ts'
 import { thumbnailUrl } from '../thumbnail.ts'
@@ -104,6 +105,7 @@ export function Result({ channel, game, settings, answers, onRetry, onSettings, 
       </aside>
 
       <section className="split-main">
+        <AppliedSettings settings={settings} questionCount={game.questions.length} />
         <h2>結果</h2>
         <ol className="breakdown">
           {game.questions.map((video, i) => {
@@ -143,6 +145,40 @@ export function Result({ channel, game, settings, answers, onRetry, onSettings, 
           })}
         </ol>
       </section>
+    </div>
+  )
+}
+
+type AppliedSettingsProps = { settings: Settings; questionCount: number }
+
+/** 適用中の出題設定。配信者向けの設定は出さない。出題数は実際に出題した数で示す */
+function AppliedSettings({ settings, questionCount }: AppliedSettingsProps) {
+  const label = <T,>(list: [T, string][], value: T) => list.find(([v]) => v === value)![1]
+  const word = (filter: WordFilter) => filter.on && filter.word.trim()
+  const excluded = word(settings.excludeWord)
+  const included = word(settings.includeWord)
+  const items = [
+    settings.count === 'all' && !settings.trial
+      ? `${label(COUNTS, 'all')}（${questionCount}問）`
+      : `${questionCount}問`,
+    TYPES.filter(([t]) => settings.types.includes(t))
+      .map(([, l]) => l)
+      .join('・'),
+    `出題の偏り: ${label(BIASES, settings.bias)}`,
+    settings.showBrackets && SHOW_BRACKETS,
+    excluded && `「${excluded}」を含む動画を出題しない`,
+    included && `「${included}」を含む動画を出題する`,
+    settings.excludeDated && EXCLUDE_DATED,
+    settings.includeFirst && INCLUDE_FIRST,
+  ].filter(Boolean)
+  return (
+    <div className="applied-settings">
+      <h2>設定</h2>
+      <ul>
+        {items.map((item) => (
+          <li key={item as string}>{item}</li>
+        ))}
+      </ul>
     </div>
   )
 }
