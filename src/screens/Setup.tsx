@@ -7,6 +7,7 @@ import { channelUrl } from '../share.ts'
 import { ChannelLabel } from './ChannelLabel.tsx'
 import { CopyLink } from './CopyLink.tsx'
 import { LinkIcon, SearchIcon } from './icons.tsx'
+import { useWide } from './useWide.ts'
 import {
   BIASES,
   COUNTS,
@@ -61,6 +62,32 @@ export function Setup({ channel, settings, onChange, onStart, onHome }: Props) {
   const count = videos ? listCandidates(videos, settings).length : 0
   const needed = questionCount(settings, count)
   const playable = count >= needed
+  // PCでは左の列に、スマホでは設定の下に置く
+  const wide = useWide()
+  const start = (
+    <div className="start" aria-live="polite">
+      {error ? (
+        <p className="notice error">{error}</p>
+      ) : !videos ? (
+        <p className="notice loading">
+          <span className="spinner" />
+          動画のリストを集めています…（初めてのチャンネルは数秒かかります）
+        </p>
+      ) : playable ? null : (
+        <p className="notice error">
+          出題できる動画が{count}本です。{needed}本以上になるように設定を変えてください。
+        </p>
+      )}
+      <button
+        type="button"
+        className="primary large"
+        disabled={!videos || !playable}
+        onClick={() => videos && onStart(videos)}
+      >
+        スタート
+      </button>
+    </div>
+  )
 
   return (
     <div className="split">
@@ -68,6 +95,7 @@ export function Setup({ channel, settings, onChange, onStart, onHome }: Props) {
         <h1>
           <ChannelLabel channel={channel} />
         </h1>
+        {wide && start}
         <ul className="link-list side-links">
           <li>
             <CopyLink url={channelUrl(channel, settings)} className="link-item" icon={<LinkIcon />} />
@@ -201,28 +229,7 @@ export function Setup({ channel, settings, onChange, onStart, onHome }: Props) {
           </label>
         </fieldset>
 
-        <div className="start" aria-live="polite">
-          {error ? (
-            <p className="notice error">{error}</p>
-          ) : !videos ? (
-            <p className="notice loading">
-              <span className="spinner" />
-              動画のリストを集めています…（初めてのチャンネルは数秒かかります）
-            </p>
-          ) : playable ? null : (
-            <p className="notice error">
-              出題できる動画が{count}本です。{needed}本以上になるように設定を変えてください。
-            </p>
-          )}
-          <button
-            type="button"
-            className="primary large"
-            disabled={!videos || !playable}
-            onClick={() => videos && onStart(videos)}
-          >
-            スタート
-          </button>
-        </div>
+        {!wide && start}
       </section>
     </div>
   )

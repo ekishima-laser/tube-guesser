@@ -550,6 +550,10 @@ fieldset:disabled .setting-row:hover {
   gap: 0.75rem;
 }
 
+.split-side .start {
+  margin-top: 1.5rem;
+}
+
 /* ゲーム */
 
 /* ヘッダーとフッターを含めて画面の高さに収め、リストだけをスクロールする */
