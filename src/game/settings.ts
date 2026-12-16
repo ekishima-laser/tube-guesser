@@ -18,6 +18,8 @@ export type Settings = {
   includeWord: WordFilter
   /** ゲーム画面にコメントを表示するスペースを空ける */
   commentSpace: boolean
+  /** ゲーム画面に配信者を表示するスペースを空ける */
+  faceSpace: boolean
 }
 
 /** 言葉による絞り込み。word は入力したまま保存する */
@@ -42,6 +44,7 @@ export const DEFAULT_SETTINGS: Settings = {
   excludeWord: OFF,
   includeWord: OFF,
   commentSpace: false,
+  faceSpace: false,
 }
 
 const KEY = 'settings'
@@ -66,6 +69,7 @@ export function loadSettings(): Settings {
       excludeWord: wordFilterOf(saved.excludeWord),
       includeWord: wordFilterOf(saved.includeWord),
       commentSpace: typeof saved.commentSpace === 'boolean' ? saved.commentSpace : d.commentSpace,
+      faceSpace: typeof saved.faceSpace === 'boolean' ? saved.faceSpace : d.faceSpace,
     }
   } catch {
     return DEFAULT_SETTINGS

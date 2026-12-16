@@ -10,11 +10,20 @@ type Props = {
   game?: boolean
   /** 本文を画面の幅いっぱいに使う */
   wide?: boolean
+  /** タイトルから得点までとフッターの左に、配信者を表示するスペースを空ける */
+  faceSpace?: boolean
   children: ReactNode
 }
 
-export function Page({ onLogo, headerEnd, game, wide, children }: Props) {
-  const className = ['page', game && 'page-game', wide && 'page-wide'].filter(Boolean).join(' ')
+export function Page({ onLogo, headerEnd, game, wide, faceSpace, children }: Props) {
+  const className = [
+    'page',
+    game && 'page-game',
+    wide && 'page-wide',
+    faceSpace && 'with-face-space',
+  ]
+    .filter(Boolean)
+    .join(' ')
   return (
     <div className={className}>
       <header className="site-header">

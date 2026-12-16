@@ -145,7 +145,7 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
   )
 
   return (
-    <Page game onLogo={() => askQuit(onHome)} headerEnd={headerEnd}>
+    <Page game faceSpace={game.faceSpace} onLogo={() => askQuit(onHome)} headerEnd={headerEnd}>
       <div className="game">
         <section className="question" aria-label="出題動画">
           {loading ? (

@@ -19,6 +19,8 @@ export type Game = {
   showBrackets: boolean
   /** ゲーム画面にコメントを表示するスペースを空ける */
   commentSpace: boolean
+  /** ゲーム画面に配信者を表示するスペースを空ける */
+  faceSpace: boolean
 }
 
 export type Answer = {
@@ -40,6 +42,7 @@ export function createGame(videos: Video[], settings: Settings): Game | null {
     questions,
     showBrackets: settings.showBrackets,
     commentSpace: settings.commentSpace,
+    faceSpace: settings.faceSpace,
   }
 }
 

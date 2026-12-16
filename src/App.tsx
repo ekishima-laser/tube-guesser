@@ -84,6 +84,7 @@ function App() {
     <Page
       onLogo={goHome}
       wide
+      faceSpace={screen.name === 'result' && screen.game.faceSpace}
       headerEnd={
         screen.name === 'home' && <h1 className="tagline">その動画、いつ投稿された？</h1>
       }

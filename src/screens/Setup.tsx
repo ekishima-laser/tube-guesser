@@ -188,6 +188,14 @@ export function Setup({ channel, settings, onChange, onStart, onHome }: Props) {
             />
             コメントを表示するスペースを空ける
           </label>
+          <label className="setting-row">
+            <input
+              type="checkbox"
+              checked={settings.faceSpace}
+              onChange={(event) => set({ faceSpace: event.target.checked })}
+            />
+            あなたがいるためのスペースを空ける
+          </label>
         </fieldset>
 
         <div className="start" aria-live="polite">

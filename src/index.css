@@ -120,6 +120,9 @@ button:disabled {
 
 /* ヘッダーとフッターはゲーム画面と同じ幅、本文は読みやすい幅にする */
 .page {
+  /* ゲーム画面の②リストの幅と列の間隔。フッターのスペースの計算にも使う */
+  --list-width: 420px;
+  --game-gap: 1.5rem;
   display: flex;
   flex-direction: column;
   width: min(100%, 1400px);
@@ -538,8 +541,8 @@ fieldset {
 .game {
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
-  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, var(--list-width));
+  gap: var(--game-gap);
   min-height: 0;
 }
 
@@ -607,6 +610,15 @@ a.player > span {
   line-height: 1.4;
   text-wrap: wrap;
   overflow-wrap: anywhere;
+}
+
+/* 配信者がいるためのスペース。フッターは、ゲーム画面・結果画面とも出題動画の列の幅の30%に合わせる */
+.with-face-space .question-text {
+  padding-left: 30%;
+}
+
+.with-face-space .site-footer {
+  padding-left: calc((100% - var(--list-width) - var(--game-gap)) * 0.3);
 }
 
 .title-reveal {
@@ -1470,6 +1482,11 @@ a.player > span {
   /* 狭い画面では出典ロゴだけを残す */
   .page-game .site-footer > :not(.youtube-logo) {
     display: none;
+  }
+
+  /* 出題動画の列が画面の幅いっぱいになる */
+  .with-face-space .site-footer {
+    padding-left: 30%;
   }
 
   .game {
