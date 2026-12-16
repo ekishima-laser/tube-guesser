@@ -92,7 +92,8 @@ export function Setup({ channel, settings, onChange, onStart, onHome }: Props) {
 
       <section className="split-main">
         <h2 className="visually-hidden">設定</h2>
-        <fieldset className="setting-group">
+        {/* お試し用の1問だけ出題する設定が優先する */}
+        <fieldset className="setting-group" disabled={settings.trial}>
           <legend>出題数</legend>
           {COUNTS.map(([value, label]) => (
             <label key={value} className="setting-row">
@@ -106,6 +107,9 @@ export function Setup({ channel, settings, onChange, onStart, onHome }: Props) {
               {value === 'all' && videos && `（${count}問）`}
             </label>
           ))}
+          {settings.trial && (
+            <p className="setting-note">配信者向け ＞ 1問だけ出題（お試し用） がONになっています。</p>
+          )}
         </fieldset>
 
         <fieldset className="setting-group">
@@ -195,6 +199,14 @@ export function Setup({ channel, settings, onChange, onStart, onHome }: Props) {
               onChange={(event) => set({ faceSpace: event.target.checked })}
             />
             あなたがいるためのスペースを空ける
+          </label>
+          <label className="setting-row">
+            <input
+              type="checkbox"
+              checked={settings.trial}
+              onChange={(event) => set({ trial: event.target.checked })}
+            />
+            1問だけ出題（お試し用）
           </label>
         </fieldset>
 

@@ -29,8 +29,10 @@ export function listCandidates(videos: Video[], settings: Settings): Video[] {
 }
 
 /** 出題する本数。候補が足りないときも、設定どおりの本数を返す */
-export const questionCount = (settings: Settings, candidates: number) =>
-  settings.count === 'all' ? Math.max(1, candidates) : settings.count
+export function questionCount(settings: Settings, candidates: number): number {
+  if (settings.trial) return 1
+  return settings.count === 'all' ? Math.max(1, candidates) : settings.count
+}
 
 /** 新しい順で index 番目の動画の出やすさ。偏りがあるときは順位に比例させる */
 function weightOf(index: number, count: number, bias: Bias): number {

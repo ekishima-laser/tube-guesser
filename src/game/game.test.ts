@@ -94,6 +94,10 @@ describe('出題', () => {
     expect(listVideos(videos, { ...DEFAULT_SETTINGS, includeWord: { on: true, word: '歌' } })).toHaveLength(3)
   })
 
+  test('1問だけ出題する設定は出題数より優先する', () => {
+    expect(pickQuestions(many(30), { ...DEFAULT_SETTINGS, count: 20, trial: true })).toHaveLength(1)
+  })
+
   test('最初の動画を必ず、順番を固定せずに出題する', () => {
     const positions = new Set<number>()
     for (let i = 0; i < 300; i++) {
@@ -277,6 +281,7 @@ describe('共有リンクの出題設定', () => {
       includeWord: { on: false, word: '雑談' },
       commentSpace: true,
       faceSpace: true,
+      trial: true,
     }
     expect(settingsQuery(settings)).toMatch(/^&s=..$/)
     expect(roundTrip(settings)).toEqual({
@@ -285,6 +290,7 @@ describe('共有リンクの出題設定', () => {
       includeWord: { on: false, word: '' },
       commentSpace: false,
       faceSpace: false,
+      trial: false,
     })
   })
 

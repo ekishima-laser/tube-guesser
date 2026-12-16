@@ -479,6 +479,22 @@ fieldset {
   background: var(--surface);
 }
 
+fieldset:disabled .setting-row {
+  opacity: 0.5;
+  cursor: default;
+}
+
+fieldset:disabled .setting-row:hover {
+  background: none;
+}
+
+.setting-note {
+  padding: 0.5rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
 .setting-row small {
   margin-left: auto;
   color: var(--muted);

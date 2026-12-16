@@ -20,6 +20,8 @@ export type Settings = {
   commentSpace: boolean
   /** ゲーム画面に配信者を表示するスペースを空ける */
   faceSpace: boolean
+  /** 出題数にかかわらず1問だけ出題する（お試し用） */
+  trial: boolean
 }
 
 /** 言葉による絞り込み。word は入力したまま保存する */
@@ -45,6 +47,7 @@ export const DEFAULT_SETTINGS: Settings = {
   includeWord: OFF,
   commentSpace: false,
   faceSpace: false,
+  trial: false,
 }
 
 const KEY = 'settings'
@@ -70,6 +73,7 @@ export function loadSettings(): Settings {
       includeWord: wordFilterOf(saved.includeWord),
       commentSpace: typeof saved.commentSpace === 'boolean' ? saved.commentSpace : d.commentSpace,
       faceSpace: typeof saved.faceSpace === 'boolean' ? saved.faceSpace : d.faceSpace,
+      trial: typeof saved.trial === 'boolean' ? saved.trial : d.trial,
     }
   } catch {
     return DEFAULT_SETTINGS
