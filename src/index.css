@@ -131,11 +131,21 @@ button:disabled {
   padding: 0 1.5rem;
 }
 
+/* ヘッダーとフッターは、スクロールしても画面の上下に固定する */
+html {
+  scroll-padding-top: var(--header-height, 0px);
+  scroll-padding-bottom: var(--footer-height, 0px);
+}
+
 .site-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 1rem;
   padding: 0.25rem 0;
+  background: var(--bg);
 }
 
 .site-header .quiet {
@@ -208,6 +218,10 @@ main h2 {
 }
 
 .site-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: var(--bg);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1204,7 +1218,7 @@ a.player > span {
 
 .split-side {
   position: sticky;
-  top: 1rem;
+  top: calc(var(--header-height, 0px) + 1rem);
   align-self: start;
 }
 
@@ -1601,7 +1615,7 @@ a.player > span {
 
   .start {
     position: sticky;
-    bottom: 0;
+    bottom: var(--footer-height, 0px);
     gap: 0.375rem;
     padding: 0.5rem 0 0.75rem;
     background: var(--bg);

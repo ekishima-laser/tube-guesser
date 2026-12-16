@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { YouTubeLogo } from './YouTubeLogo.tsx'
 
 type Props = {
@@ -24,9 +24,12 @@ export function Page({ onLogo, headerEnd, game, wide, faceSpace, children }: Pro
   ]
     .filter(Boolean)
     .join(' ')
+  const headerRef = useRef<HTMLElement>(null)
+  const footerRef = useRef<HTMLElement>(null)
+  useFixedHeights(headerRef, footerRef)
   return (
     <div className={className}>
-      <header className="site-header">
+      <header className="site-header" ref={headerRef}>
         <a
           className="logo"
           href="/"
@@ -43,7 +46,7 @@ export function Page({ onLogo, headerEnd, game, wide, faceSpace, children }: Pro
         {headerEnd}
       </header>
       <main>{children}</main>
-      <footer className="site-footer">
+      <footer className="site-footer" ref={footerRef}>
         <YouTubeLogo />
         <p>当サイトはYouTubeの公式サービスではありません。</p>
         <nav>
@@ -63,4 +66,20 @@ export function Page({ onLogo, headerEnd, game, wide, faceSpace, children }: Pro
       </footer>
     </div>
   )
+}
+
+type ElementRef = { current: HTMLElement | null }
+
+/** 上下に固定したヘッダーとフッターの高さを、CSSの --header-height・--footer-height に入れる */
+function useFixedHeights(header: ElementRef, footer: ElementRef) {
+  useLayoutEffect(() => {
+    const root = document.documentElement.style
+    const observer = new ResizeObserver(() => {
+      root.setProperty('--header-height', `${header.current?.offsetHeight ?? 0}px`)
+      root.setProperty('--footer-height', `${footer.current?.offsetHeight ?? 0}px`)
+    })
+    if (header.current) observer.observe(header.current)
+    if (footer.current) observer.observe(footer.current)
+    return () => observer.disconnect()
+  }, [header, footer])
 }
