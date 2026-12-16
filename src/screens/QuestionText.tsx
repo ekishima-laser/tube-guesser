@@ -24,19 +24,20 @@ type QuestionTitleProps = {
   chars: string[]
   /** 各文字が見えているか */
   shown: boolean[]
+  /** はじめから見えていた文字のほかに開いた文字数 */
+  opened: number
   onRevealNext: (step: number) => void
   onRevealAt: (index: number) => void
 }
 
-export function QuestionTitle({ chars, shown, onRevealNext, onRevealAt }: QuestionTitleProps) {
+export function QuestionTitle({ chars, shown, opened, onRevealNext, onRevealAt }: QuestionTitleProps) {
   const shownChars = shownCount(shown)
   /** 見えていない文字のうち、何枚目の札か */
   const panelOrder = shown.map((_, i) => i - shownCount(shown.slice(0, i)))
   const hidden = chars.length - shownChars
   // 残りが1文字なら、ボタンは1つにする
   const steps = hidden > 1 ? TITLE_STEPS : TITLE_STEPS.slice(0, 1)
-  const costOf = (count: number) =>
-    titleLoss(shownChars + count, chars.length) - titleLoss(shownChars, chars.length)
+  const costOf = (count: number) => titleLoss(opened + count) - titleLoss(opened)
   return (
     <div className="question-title">
       <h1>

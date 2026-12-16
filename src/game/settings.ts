@@ -11,6 +11,7 @@ export type Settings = {
   bias: Bias
   includeFirst: boolean
   excludeDated: boolean
+  showBrackets: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -19,6 +20,7 @@ export const DEFAULT_SETTINGS: Settings = {
   bias: 'even',
   includeFirst: false,
   excludeDated: false,
+  showBrackets: false,
 }
 
 const KEY = 'settings'
@@ -39,6 +41,7 @@ export function loadSettings(): Settings {
       bias: BIASES.includes(saved.bias!) ? saved.bias! : d.bias,
       includeFirst: typeof saved.includeFirst === 'boolean' ? saved.includeFirst : d.includeFirst,
       excludeDated: typeof saved.excludeDated === 'boolean' ? saved.excludeDated : d.excludeDated,
+      showBrackets: typeof saved.showBrackets === 'boolean' ? saved.showBrackets : d.showBrackets,
     }
   } catch {
     return DEFAULT_SETTINGS

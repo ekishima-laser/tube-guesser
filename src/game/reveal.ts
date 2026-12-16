@@ -4,6 +4,8 @@ export type Reveal = {
   media: 0 | 1 | 2
   /** タイトルの各文字が見えているか */
   title: boolean[]
+  /** はじめから見えていた文字数。減点に含めない */
+  free: number
 }
 
 const INITIAL_TITLE = 5
@@ -17,10 +19,13 @@ const segmenter = new Intl.Segmenter('ja', { granularity: 'grapheme' })
 /** 絵文字なども1文字として数える */
 export const splitTitle = (title: string) => Array.from(segmenter.segment(title), (s) => s.segment)
 
-export const initialReveal = (titleLength: number): Reveal => ({
-  media: 0,
-  title: Array.from({ length: titleLength }, (_, i) => i < INITIAL_TITLE),
-})
+const BRACKETS = new Set(['【', '】'])
+
+/** 最初の5文字と、showBrackets なら「【」「】」をはじめから見せる */
+export function initialReveal(chars: string[], showBrackets: boolean): Reveal {
+  const title = chars.map((c, i) => i < INITIAL_TITLE || (showBrackets && BRACKETS.has(c)))
+  return { media: 0, title, free: shownCount(title) }
+}
 
 /** タイトルを開く単位 */
 export const TITLE_STEPS = [1, 10] as const
@@ -47,13 +52,14 @@ export const mediaLoss = (reveal: Reveal) => reveal.media * MEDIA_LOSS
 export type RevealLosses = { mediaLoss: number; titleLoss: number }
 
 /** 映像とタイトルを開いたことによる減点 */
-export const revealLosses = (reveal: Reveal, titleLength: number): RevealLosses => ({
+export const revealLosses = (reveal: Reveal): RevealLosses => ({
   mediaLoss: mediaLoss(reveal),
-  titleLoss: titleLoss(shownCount(reveal.title), titleLength),
+  titleLoss: titleLoss(openedCount(reveal)),
 })
 
-/** タイトルを開いたことによる減点。最初に見えている文字のあと、1文字ごとに一定 */
-export function titleLoss(shown: number, titleLength: number): number {
-  const opened = Math.max(0, shown - Math.min(INITIAL_TITLE, titleLength))
-  return Math.min(MAX_TITLE_LOSS, opened * TITLE_LOSS_PER_CHAR)
-}
+/** はじめから見えていた文字のほかに開いた文字数 */
+export const openedCount = (reveal: Reveal) => shownCount(reveal.title) - reveal.free
+
+/** タイトルを開いたことによる減点。開いた1文字ごとに一定 */
+export const titleLoss = (opened: number) =>
+  Math.min(MAX_TITLE_LOSS, Math.max(0, opened) * TITLE_LOSS_PER_CHAR)

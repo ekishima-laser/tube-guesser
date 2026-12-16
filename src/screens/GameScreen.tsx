@@ -4,6 +4,7 @@ import { formatSeconds } from '../format.ts'
 import { answerOf, type Answer, type Game } from '../game/game.ts'
 import {
   initialReveal,
+  openedCount,
   MEDIA_LOSS,
   revealAt,
   revealLosses,
@@ -44,7 +45,9 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
     setQuitTo(() => leave)
   }
   const [pickedId, setPickedId] = useState<string | null>(null)
-  const [reveal, setReveal] = useState(() => initialReveal(splitTitle(questions[0].title).length))
+  const [reveal, setReveal] = useState(() =>
+    initialReveal(splitTitle(questions[0].title), game.showBrackets),
+  )
   const listRef = useRef<HTMLOListElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
   const detailsRef = useRef<HTMLDetailsElement>(null)
@@ -69,7 +72,7 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
   const answer: Answer | undefined = answers[index]
   const isLast = index === questions.length - 1
   const titleChars = useMemo(() => splitTitle(question.title), [question.title])
-  const revealLoss = revealLosses(reveal, titleChars.length)
+  const revealLoss = revealLosses(reveal)
 
   const select = useCallback((video: Video) => setPending(video), [])
 
@@ -95,7 +98,7 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
     }
     setIndex(index + 1)
     setPickedId(null)
-    setReveal(initialReveal(splitTitle(questions[index + 1].title).length))
+    setReveal(initialReveal(splitTitle(questions[index + 1].title), game.showBrackets))
     setLoading(true)
     scrollList(0)
   }
@@ -192,6 +195,7 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
               <QuestionTitle
                 chars={titleChars}
                 shown={answered ? titleChars.map(() => true) : reveal.title}
+                opened={openedCount(reveal)}
                 onRevealNext={(step) => setReveal({ ...reveal, title: revealNext(reveal.title, step) })}
                 onRevealAt={(i) => setReveal({ ...reveal, title: revealAt(reveal.title, i) })}
               />

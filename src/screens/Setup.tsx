@@ -156,6 +156,14 @@ export function Setup({ channel, settings, onChange, onStart, onHome }: Props) {
             />
             タイトルに日付がある動画を出題しない
           </label>
+          <label className="setting-row">
+            <input
+              type="checkbox"
+              checked={settings.showBrackets}
+              onChange={(event) => set({ showBrackets: event.target.checked })}
+            />
+            動画タイトルの「 【 」と「 】 」をはじめから表示する
+          </label>
         </fieldset>
 
         <div className="start" aria-live="polite">

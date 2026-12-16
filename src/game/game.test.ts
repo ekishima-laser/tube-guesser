@@ -7,6 +7,7 @@ import {
   initialReveal,
   mediaLoss,
   revealAt,
+  revealLosses,
   revealNext,
   shownCount,
   splitTitle,
@@ -23,6 +24,8 @@ const NOW = Date.parse('2026-01-01T00:00:00Z')
 const video = (id: number | string, daysAgo: number, type: VideoType = 'video', title = '') =>
   ({ id: `${id}`, title, type, publishedAt: new Date(NOW - daysAgo * DAY).toISOString() }) as Video
 
+/** count 文字のタイトル */
+const chars = (count: number) => Array.from({ length: count }, () => 'あ')
 const many = (count: number) => Array.from({ length: count }, (_, i) => video(i, i))
 
 describe('日付の判定', () => {
@@ -129,7 +132,7 @@ describe('得点', () => {
       question,
       picked: video('a', 1100),
       seconds: 75.5,
-      reveal: { media: 1, title: revealNext(initialReveal(40).title, 10) },
+      reveal: { media: 1, title: revealNext(initialReveal(chars(40), false).title, 10), free: 5 },
       titleLength: 40,
       listLength: 400,
       now: NOW,
@@ -156,19 +159,29 @@ describe('得点', () => {
 
 describe('情報の表示', () => {
   test('タイトルは5文字から開き、文字数を超えない', () => {
-    const title = initialReveal(40).title
+    const title = initialReveal(chars(40), false).title
     expect(shownCount(title)).toBe(5)
-    expect(shownCount(initialReveal(3).title)).toBe(3)
+    expect(shownCount(initialReveal(chars(3), false).title)).toBe(3)
     expect(shownCount(revealNext(title, 1))).toBe(6)
     expect(shownCount(revealNext(title, 10))).toBe(15)
     expect(shownCount(revealNext(revealNext(title, 30), 10))).toBe(40)
   })
 
   test('任意の位置の文字を開け、前から開くときは見えていない文字を飛ばさない', () => {
-    const title = revealAt(initialReveal(10).title, 7)
+    const title = revealAt(initialReveal(chars(10), false).title, 7)
     expect(title[7]).toBe(true)
     expect(shownCount(title)).toBe(6)
     expect(revealNext(title, 3).map(Number)).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1, 0])
+  })
+
+  test('「【」「】」をはじめから見せる設定では、それらを減点に含めない', () => {
+    const title = splitTitle('【告知】新曲【MV】公開')
+    expect(initialReveal(title, false).title.map(Number)).toEqual([1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0])
+    const reveal = initialReveal(title, true)
+    expect(reveal.title.map(Number)).toEqual([1, 1, 1, 1, 1, 0, 1, 0, 0, 1, 0, 0])
+    expect(reveal.free).toBe(7)
+    expect(revealLosses(reveal).titleLoss).toBe(0)
+    expect(revealLosses({ ...reveal, title: revealNext(reveal.title, 2) }).titleLoss).toBe(40)
   })
 
   test('絵文字は1文字として数える', () => {
@@ -176,13 +189,11 @@ describe('情報の表示', () => {
   })
 
   test('映像は1段階200点、タイトルは1文字20点（最大600点）減る', () => {
-    expect(mediaLoss({ media: 0, title: [] })).toBe(0)
-    expect(mediaLoss({ media: 2, title: [] })).toBe(400)
-    expect(titleLoss(5, 40)).toBe(0)
-    expect(titleLoss(20, 40)).toBe(300)
-    expect(titleLoss(40, 40)).toBe(600)
-    // 5文字以下のタイトルは最初からすべて見える
-    expect(titleLoss(3, 3)).toBe(0)
+    expect(mediaLoss({ media: 0, title: [], free: 0 })).toBe(0)
+    expect(mediaLoss({ media: 2, title: [], free: 0 })).toBe(400)
+    expect(titleLoss(0)).toBe(0)
+    expect(titleLoss(15)).toBe(300)
+    expect(titleLoss(35)).toBe(600)
   })
 
   test('日時の差の表示', () => {
