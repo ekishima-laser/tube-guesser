@@ -633,6 +633,11 @@ a.player > span {
   padding-left: 30%;
 }
 
+/* 枠があるので、外側を空ける */
+.with-face-space .score-details {
+  margin-left: 30%;
+}
+
 .with-face-space .site-footer {
   padding-left: calc((100% - var(--list-width) - var(--game-gap)) * 0.3);
 }
