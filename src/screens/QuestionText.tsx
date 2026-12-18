@@ -75,13 +75,14 @@ export function QuestionTitle({ chars, shown, opened, onRevealNext, onRevealAt }
 }
 
 type LiveStatsProps = {
+  views?: string
   startedAt: number
   listLength: number
   revealLoss: RevealLosses
 }
 
 /** 経過秒数と、今ずれなしで答えた場合の得点 */
-export function LiveStats({ startedAt, listLength, revealLoss }: LiveStatsProps) {
+export function LiveStats({ views, startedAt, listLength, revealLoss }: LiveStatsProps) {
   const [seconds, setSeconds] = useState(0)
   useEffect(() => {
     const id = setInterval(() => setSeconds((performance.now() - startedAt) / 1000), 100)
@@ -92,15 +93,19 @@ export function LiveStats({ startedAt, listLength, revealLoss }: LiveStatsProps)
     timeLoss: timeLoss(seconds, listLength),
     missLoss: 0,
   })
-  return <Stats time={`${Math.floor(seconds)}秒`} score={score} />
+  return <Stats views={views} time={`${Math.floor(seconds)}秒`} score={score} />
 }
 
-type StatsProps = { time: string; score: number }
+/** 再生回数は経過秒数と同じ行の左に置く */
+type StatsProps = { views?: string; time: string; score: number }
 
-export function Stats({ time, score }: StatsProps) {
+export function Stats({ views, time, score }: StatsProps) {
   return (
     <p className="stats">
-      <span>{time}</span>
+      <span className="stats-time">
+        {views && <span>{views}</span>}
+        <span>{time}</span>
+      </span>
       <span>
         得点 {formatScore(score)}
         <small> / {formatScore(MAX_SCORE)}</small>

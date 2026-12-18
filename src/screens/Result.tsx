@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { Channel } from '../../shared/types.ts'
-import { formatDate, formatScore } from '../format.ts'
+import { formatDate, formatScore, formatViews } from '../format.ts'
 import type { Answer, Game } from '../game/game.ts'
 import type { Settings, WordFilter } from '../game/settings.ts'
 import { BIASES, COUNTS, EXCLUDE_DATED, INCLUDE_FIRST, SHOW_BRACKETS, TYPES } from './settingLabels.ts'
@@ -9,6 +9,7 @@ import { channelUrl, shareText, xPostUrl } from '../share.ts'
 import { thumbnailUrl } from '../thumbnail.ts'
 import { ChannelLabel } from './ChannelLabel.tsx'
 import { CopyLink } from './CopyLink.tsx'
+import { Duration } from './Duration.tsx'
 import { ScoreBar } from './ScoreBar.tsx'
 import { ScoreTable } from './ScoreTable.tsx'
 import { useCountUp } from './useCountUp.ts'
@@ -118,10 +119,16 @@ export function Result({ channel, game, settings, answers, onRetry, onSettings, 
               >
                 <details>
                   <summary>
-                    <img src={thumbnailUrl(video.id)} alt="" />
+                    <span className="row-thumb">
+                      <img src={thumbnailUrl(video.id)} alt="" />
+                      <Duration video={video} />
+                    </span>
                     <span className="row-text">
                       <span className="row-title">{video.title}</span>
-                      <span className="row-date">{formatDate(video.publishedAt)}</span>
+                      <span className="row-date">
+                        {formatDate(video.publishedAt)}
+                        {video.details && `・${formatViews(video.details.viewCount)}`}
+                      </span>
                     </span>
                     <span className="row-score">
                       <strong>{formatScore(answer.breakdown.score)}点</strong>

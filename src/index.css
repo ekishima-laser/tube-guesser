@@ -746,6 +746,17 @@ a.player > span {
   font-variant-numeric: tabular-nums;
 }
 
+/* 再生回数は経過秒数の行の左端に置く */
+.stats-time {
+  display: flex;
+  align-self: stretch;
+  gap: 1rem;
+}
+
+.stats-time > :last-child {
+  margin-left: auto;
+}
+
 /* 読み込み中の仮の形。光の帯が左から右へ流れる */
 .skeleton .skeleton-line,
 .skeleton .skeleton-button {
@@ -1425,7 +1436,33 @@ a.player > span {
   transform: rotate(90deg);
 }
 
+/* サムネイルの左下に重ねる動画の長さ */
+.duration {
+  position: absolute;
+  bottom: 0.375rem;
+  left: 0.375rem;
+  padding: 0.0625rem 0.3125rem;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.75);
+  color: #fff;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.row-thumb {
+  position: relative;
+  flex: none;
+}
+
+.row-thumb .duration {
+  bottom: 0.25rem;
+  left: 0.25rem;
+  font-size: 0.75rem;
+}
+
 .breakdown img {
+  display: block;
   flex: none;
   width: 112px;
   aspect-ratio: 16 / 9;

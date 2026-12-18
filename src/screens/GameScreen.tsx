@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Video } from '../../shared/types.ts'
-import { formatSeconds } from '../format.ts'
+import { formatSeconds, formatViews } from '../format.ts'
 import { answerOf, type Answer, type Game } from '../game/game.ts'
 import {
   initialReveal,
@@ -13,6 +13,7 @@ import {
 } from '../game/reveal.ts'
 import { animateScroll } from '../scroll.ts'
 import { ConfirmDialog, QuitDialog } from './Dialogs.tsx'
+import { Duration } from './Duration.tsx'
 import { Page } from './Page.tsx'
 import { LargeThumbnail, Player } from './Player.tsx'
 import { LiveStats, QuestionSkeleton, QuestionTitle, Stats } from './QuestionText.tsx'
@@ -72,6 +73,7 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
   const answer: Answer | undefined = answers[index]
   const isLast = index === questions.length - 1
   const titleChars = useMemo(() => splitTitle(question.title), [question.title])
+  const views = question.details ? formatViews(question.details.viewCount) : undefined
   const revealLoss = revealLosses(reveal)
 
   const select = useCallback((video: Video) => setPending(video), [])
@@ -177,6 +179,7 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
               ) : (
                 <img src="/hidden-thumbnail.svg" alt="" />
               )}
+              <Duration video={question} />
               <button
                 type="button"
                 className="reveal-media"
@@ -200,10 +203,15 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
                 onRevealAt={(i) => setReveal({ ...reveal, title: revealAt(reveal.title, i) })}
               />
               {answer ? (
-                <Stats time={formatSeconds(answer.seconds)} score={answer.breakdown.score} />
+                <Stats
+                  views={views}
+                  time={formatSeconds(answer.seconds)}
+                  score={answer.breakdown.score}
+                />
               ) : (
                 <LiveStats
                   key={index}
+                  views={views}
                   startedAt={startedAt}
                   listLength={list.length}
                   revealLoss={revealLoss}

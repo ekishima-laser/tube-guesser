@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import type { Video, VideoType } from '../../shared/types.ts'
 import { hasDate } from './datedTitle.ts'
 import { groupByMonth, monthTarget, yearTarget } from './months.ts'
-import { formatGap } from '../format.ts'
+import { formatDuration, formatGap, formatViews } from '../format.ts'
 import {
   initialReveal,
   mediaLoss,
@@ -239,6 +239,13 @@ describe('情報の表示', () => {
     expect(formatGap(100 * day)).toBe('3か月')
     expect(formatGap(400 * day)).toBe('1年1か月')
     expect(formatGap(731 * day)).toBe('2年')
+  })
+
+  test('再生回数と長さの表示', () => {
+    expect(formatViews(999)).toBe('999回再生')
+    expect(formatViews(12_345)).toBe('1.2万回再生')
+    expect(formatDuration(65)).toBe('1:05')
+    expect(formatDuration(3723)).toBe('1:02:03')
   })
 })
 
