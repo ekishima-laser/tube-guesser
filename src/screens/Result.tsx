@@ -3,7 +3,15 @@ import type { Channel } from '../../shared/types.ts'
 import { formatDate, formatScore, formatViews } from '../format.ts'
 import type { Answer, Game } from '../game/game.ts'
 import type { Settings, WordFilter } from '../game/settings.ts'
-import { BIASES, COUNTS, EXCLUDE_DATED, INCLUDE_FIRST, SHOW_BRACKETS, TYPES } from './settingLabels.ts'
+import {
+  BIASES,
+  COUNTS,
+  EXCLUDE_DATED,
+  INCLUDE_FIRST,
+  POPULAR,
+  SHOW_BRACKETS,
+  TYPES,
+} from './settingLabels.ts'
 import { totalScore } from '../game/score.ts'
 import { channelUrl, shareText, xPostUrl } from '../share.ts'
 import { thumbnailUrl } from '../thumbnail.ts'
@@ -177,6 +185,7 @@ function AppliedSettings({ settings, questionCount }: AppliedSettingsProps) {
     included && `「${included}」を含む動画を出題する`,
     settings.excludeDated && EXCLUDE_DATED,
     settings.includeFirst && INCLUDE_FIRST,
+    settings.popular && POPULAR,
   ].filter(Boolean)
   return (
     <div className="applied-settings">

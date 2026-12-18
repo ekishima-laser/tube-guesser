@@ -13,6 +13,7 @@ import {
   COUNTS,
   EXCLUDE_DATED,
   INCLUDE_FIRST,
+  POPULAR,
   SHOW_BRACKETS,
   TYPES,
 } from './settingLabels.ts'
@@ -198,6 +199,14 @@ export function Setup({ channel, settings, onChange, onStart, onHome }: Props) {
               onChange={(event) => set({ includeFirst: event.target.checked })}
             />
             {INCLUDE_FIRST}
+          </label>
+          <label className="setting-row">
+            <input
+              type="checkbox"
+              checked={settings.popular}
+              onChange={(event) => set({ popular: event.target.checked })}
+            />
+            {POPULAR}
           </label>
         </fieldset>
 

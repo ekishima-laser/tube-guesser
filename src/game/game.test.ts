@@ -14,7 +14,7 @@ import {
   titleLoss,
 } from './reveal.ts'
 import { answerOf } from './game.ts'
-import { listCandidates, listVideos, pickQuestions } from './questions.ts'
+import { listCandidates, listVideos, pickQuestions, popularity } from './questions.ts'
 import { missLoss, missRatio, scoreBreakdown, timeLoss } from './score.ts'
 import { DEFAULT_SETTINGS, settingsFromQuery, settingsQuery, type Settings } from './settings.ts'
 
@@ -89,6 +89,59 @@ describe('出題', () => {
     ]
     expect(listCandidates(videos, DEFAULT_SETTINGS).map((v) => v.id)).toEqual(['ok', 'pending'])
     expect(listVideos(videos, DEFAULT_SETTINGS)).toHaveLength(6)
+  })
+
+  describe('再生回数の多い動画', () => {
+    /** daysAgo 日前に投稿した、再生回数 viewCount の動画 */
+    const viewed = (id: string, daysAgo: number, viewCount: number, type: VideoType = 'video') => ({
+      ...video(id, daysAgo, type),
+      details: { viewCount, duration: 60, ageRestricted: false, madeForKids: false },
+    })
+    /** 再生回数が少しずつ違う100本。i 番目は投稿から i + 10 日 */
+    const hundred = () => Array.from({ length: 100 }, (_, i) => viewed(`v${i}`, i + 10, 1000 + i))
+    const popular = { ...DEFAULT_SETTINGS, popular: true }
+    const ids = (videos: Video[], settings: Settings) =>
+      listCandidates(videos, settings, NOW).map((v) => v.id)
+
+    test('突出度は、同じ種類の前後の動画の再生回数の中央値に対する倍率', () => {
+      const videos = hundred()
+      videos[50] = viewed('hit', 60, 10_000)
+      // Shortsは別に比べるので、再生回数が多くても通常動画の基準を変えない
+      videos.push(...Array.from({ length: 10 }, (_, i) => viewed(`s${i}`, 50 + i, 1e6, 'short')))
+      const ratios = popularity(videos, NOW)
+      expect(ratios.get(videos[50])).toBeCloseTo(10_001 / 1051)
+      // 端では片側から補って20本と比べる
+      expect(ratios.get(videos[0])).toBeCloseTo(1001 / 1011.5)
+      expect(ratios.get(videos.at(-1)!)).toBeCloseTo(1e6 / 1e6)
+    })
+
+    test('投稿から7日未満の動画、詳細がない動画、比べる相手が5本未満の動画は判定しない', () => {
+      const fresh = viewed('fresh', 6, 1e9)
+      const pending = video('pending', 20)
+      const lonely = Array.from({ length: 5 }, (_, i) => viewed(`l${i}`, 20 + i, 10, 'live'))
+      const ratios = popularity([fresh, pending, ...hundred(), ...lonely], NOW)
+      expect(ratios.size).toBe(100)
+    })
+
+    test('突出度の上位20%から出題し、足りなければ突出度の高い順に加える', () => {
+      // 新しい順に、突出度が低くなる
+      const videos = Array.from({ length: 100 }, (_, i) => viewed(`v${i}`, i + 10, 100_000 - i * 900))
+      expect(ids(videos, popular)).toHaveLength(20)
+      expect(ids(videos, { ...popular, count: 20 })).toHaveLength(20)
+      expect(ids(videos, { ...popular, count: 'all' })).toHaveLength(20)
+      const small = videos.slice(0, 30)
+      expect(ids(small, popular)).toEqual(small.slice(0, 6).map((v) => v.id))
+      expect(ids(small, { ...popular, count: 10 })).toEqual(small.slice(0, 10).map((v) => v.id))
+      expect(ids(small, { ...popular, count: 'all' })).toHaveLength(6)
+    })
+
+    test('最初の動画を必ず出題する設定では、最も古い動画も出題する', () => {
+      const videos = Array.from({ length: 30 }, (_, i) => viewed(`v${i}`, i + 10, 100_000 - i * 900))
+      const settings = { ...popular, count: 'all' as const, includeFirst: true }
+      expect(ids(videos, settings)).toEqual([...videos.slice(0, 6), videos[29]].map((v) => v.id))
+      const questions = pickQuestions(videos, settings, Math.random, NOW)!
+      expect(questions.map((v) => v.id).toSorted()).toEqual(ids(videos, settings).toSorted())
+    })
   })
 
   test('指定した言葉で出題を絞り込み、リストには残す', () => {
@@ -298,6 +351,7 @@ describe('共有リンクの出題設定', () => {
       includeFirst: true,
       excludeDated: true,
       showBrackets: true,
+      popular: true,
       excludeWord: { on: true, word: ' 朝活 ' },
       includeWord: { on: false, word: '雑談' },
       commentSpace: true,

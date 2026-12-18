@@ -12,6 +12,8 @@ export type Settings = {
   includeFirst: boolean
   excludeDated: boolean
   showBrackets: boolean
+  /** 同じ時期の動画より再生回数が突出した動画を出題する */
+  popular: boolean
   /** 指定した言葉を含む動画を出題しない */
   excludeWord: WordFilter
   /** 指定した言葉を含む動画だけを出題する */
@@ -43,6 +45,7 @@ export const DEFAULT_SETTINGS: Settings = {
   includeFirst: false,
   excludeDated: false,
   showBrackets: false,
+  popular: false,
   excludeWord: OFF,
   includeWord: OFF,
   commentSpace: false,
@@ -69,6 +72,7 @@ export function loadSettings(): Settings {
       includeFirst: typeof saved.includeFirst === 'boolean' ? saved.includeFirst : d.includeFirst,
       excludeDated: typeof saved.excludeDated === 'boolean' ? saved.excludeDated : d.excludeDated,
       showBrackets: typeof saved.showBrackets === 'boolean' ? saved.showBrackets : d.showBrackets,
+      popular: typeof saved.popular === 'boolean' ? saved.popular : d.popular,
       excludeWord: wordFilterOf(saved.excludeWord),
       includeWord: wordFilterOf(saved.includeWord),
       commentSpace: typeof saved.commentSpace === 'boolean' ? saved.commentSpace : d.commentSpace,
@@ -99,7 +103,8 @@ function packSettings(settings: Settings): string {
     (BIASES.indexOf(settings.bias) << 5) |
     (Number(settings.includeFirst) << 7) |
     (Number(settings.excludeDated) << 8) |
-    (Number(settings.showBrackets) << 9)
+    (Number(settings.showBrackets) << 9) |
+    (Number(settings.popular) << 10)
   return B64[bits & 63] + B64[bits >> 6]
 }
 
@@ -117,6 +122,7 @@ function unpackSettings(code: string): Partial<Settings> | null {
     includeFirst: Boolean(bits & (1 << 7)),
     excludeDated: Boolean(bits & (1 << 8)),
     showBrackets: Boolean(bits & (1 << 9)),
+    popular: Boolean(bits & (1 << 10)),
   }
 }
 

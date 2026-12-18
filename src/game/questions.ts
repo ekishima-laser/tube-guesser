@@ -1,4 +1,4 @@
-import type { Video } from '../../shared/types.ts'
+import type { Video, VideoType } from '../../shared/types.ts'
 import { hasDate } from './datedTitle.ts'
 import type { Bias, Settings, WordFilter } from './settings.ts'
 
@@ -21,11 +21,74 @@ function isRestricted({ details }: Video): boolean {
   return !details || !!details.regionRestriction || details.ageRestricted || details.madeForKids
 }
 
-/** 出題の候補にする動画 */
-export function listCandidates(videos: Video[], settings: Settings): Video[] {
+const DAY = 24 * 60 * 60 * 1000
+/** 突出度を比べる相手の数（前後半分ずつ） */
+const PEERS = 20
+/** 比べる相手がこれより少ない動画は判定しない */
+const MIN_PEERS = 5
+/** 再生回数が伸びている途中なので判定しない期間 */
+const SETTLING = 7 * DAY
+/** 再生回数の多い動画として出題する割合 */
+const POPULAR_RATIO = 0.2
+
+function median(values: number[]): number {
+  const sorted = values.toSorted((a, b) => a - b)
+  const mid = sorted.length >> 1
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
+}
+
+/**
+ * 突出度。同じ種類の投稿順で前後の動画（端では片側から補う）の再生回数の中央値に対する倍率。
+ * 詳細がない動画・投稿から7日未満の動画は判定せず、比べる相手にも含めない。videos は新しい順
+ */
+export function popularity(videos: Video[], now: number): Map<Video, number> {
+  const byType = new Map<VideoType, Video[]>()
+  for (const video of videos) {
+    if (!video.details || now - Date.parse(video.publishedAt) < SETTLING) continue
+    const list = byType.get(video.type)
+    if (list) list.push(video)
+    else byType.set(video.type, [video])
+  }
+  const ratios = new Map<Video, number>()
+  for (const list of byType.values()) {
+    list.forEach((video, i) => {
+      const start = Math.max(0, Math.min(i - PEERS / 2, list.length - PEERS - 1))
+      const peers = list.slice(start, start + PEERS + 1).filter((p) => p !== video)
+      if (peers.length < MIN_PEERS) return
+      // 再生回数が0の動画でも割れるよう、1を足して比べる
+      const base = median(peers.map((p) => p.details!.viewCount))
+      ratios.set(video, (video.details!.viewCount + 1) / (base + 1))
+    })
+  }
+  return ratios
+}
+
+/**
+ * candidates のうち突出度の上位20%。出題数に足りなければ、足りるまで突出度の高い順に加える。
+ * 最初の動画を必ず出題する設定では、最も古い動画も加える。突出度は絞り込む前の videos で比べる
+ */
+function popularOnly(
+  videos: Video[],
+  candidates: Video[],
+  settings: Settings,
+  now: number,
+): Video[] {
+  const ratios = popularity(videos, now)
+  const judged = candidates.filter((v) => ratios.has(v))
+  const size = Math.ceil(judged.length * POPULAR_RATIO)
+  const wanted = settings.trial ? 1 : settings.count === 'all' ? size : settings.count
+  const picked = new Set(
+    judged.toSorted((a, b) => ratios.get(b)! - ratios.get(a)!).slice(0, Math.max(size, wanted)),
+  )
+  if (settings.includeFirst && judged.length) picked.add(judged.at(-1)!)
+  return judged.filter((v) => picked.has(v))
+}
+
+/** 出題の候補にする動画。videos は新しい順 */
+export function listCandidates(videos: Video[], settings: Settings, now = Date.now()): Video[] {
   const excluded = wordOf(settings.excludeWord)
   const included = wordOf(settings.includeWord)
-  return listVideos(videos, settings).filter((v) => {
+  const filtered = listVideos(videos, settings).filter((v) => {
     if (isRestricted(v)) return false
     if (settings.excludeDated && hasDate(v.title)) return false
     const title = normalize(v.title)
@@ -33,6 +96,7 @@ export function listCandidates(videos: Video[], settings: Settings): Video[] {
     if (included && !title.includes(included)) return false
     return true
   })
+  return settings.popular ? popularOnly(videos, filtered, settings, now) : filtered
 }
 
 /** 出題する本数。候補が足りないときも、設定どおりの本数を返す */
@@ -53,8 +117,9 @@ export function pickQuestions(
   videos: Video[],
   settings: Settings,
   random: () => number = Math.random,
+  now = Date.now(),
 ): Video[] | null {
-  const candidates = listCandidates(videos, settings)
+  const candidates = listCandidates(videos, settings, now)
   const count = questionCount(settings, candidates.length)
   if (candidates.length < count) return null
 

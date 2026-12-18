@@ -21,3 +21,4 @@ export const BIASES: [Bias, string][] = [
 export const SHOW_BRACKETS = '動画タイトルの「 【 」と「 】 」をはじめから表示する'
 export const EXCLUDE_DATED = 'タイトルに日付がある動画を出題しない'
 export const INCLUDE_FIRST = '最初の動画を必ず出題する'
+export const POPULAR = '再生回数の多い動画を出題する'
