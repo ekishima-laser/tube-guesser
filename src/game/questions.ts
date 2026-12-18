@@ -15,11 +15,18 @@ function wordOf(filter: WordFilter): string | null {
   return filter.on && word ? word : null
 }
 
+/** 地域制限・年齢制限・子ども向けの動画と、詳細を取得できなかった動画。詳細が未取得の動画は含めない */
+function isRestricted({ details }: Video): boolean {
+  if (details === undefined) return false
+  return !details || !!details.regionRestriction || details.ageRestricted || details.madeForKids
+}
+
 /** 出題の候補にする動画 */
 export function listCandidates(videos: Video[], settings: Settings): Video[] {
   const excluded = wordOf(settings.excludeWord)
   const included = wordOf(settings.includeWord)
   return listVideos(videos, settings).filter((v) => {
+    if (isRestricted(v)) return false
     if (settings.excludeDated && hasDate(v.title)) return false
     const title = normalize(v.title)
     if (excluded && title.includes(excluded)) return false

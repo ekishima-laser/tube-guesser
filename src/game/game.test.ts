@@ -77,6 +77,20 @@ describe('出題', () => {
     expect(listVideos(videos, settings)).toHaveLength(6)
   })
 
+  test('地域制限・年齢制限・子ども向けの動画と、詳細を取得できなかった動画は出題しないが、リストには残す', () => {
+    const details = { viewCount: 1, duration: 1, ageRestricted: false, madeForKids: false }
+    const videos: Video[] = [
+      { ...video('ok', 1), details },
+      { ...video('pending', 2) },
+      { ...video('region', 3), details: { ...details, regionRestriction: { blocked: ['JP'] } } },
+      { ...video('age', 4), details: { ...details, ageRestricted: true } },
+      { ...video('kids', 5), details: { ...details, madeForKids: true } },
+      { ...video('gone', 6), details: null },
+    ]
+    expect(listCandidates(videos, DEFAULT_SETTINGS).map((v) => v.id)).toEqual(['ok', 'pending'])
+    expect(listVideos(videos, DEFAULT_SETTINGS)).toHaveLength(6)
+  })
+
   test('指定した言葉で出題を絞り込み、リストには残す', () => {
     const videos = [
       video('a', 1, 'video', '【歌ってみた】新曲'),
