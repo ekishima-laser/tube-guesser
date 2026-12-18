@@ -1158,7 +1158,8 @@ a.player > span {
   font-size: 0.8125rem;
 }
 
-.row-date b {
+.row-date b,
+.row-views {
   margin-left: 0.5rem;
 }
 

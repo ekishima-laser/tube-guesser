@@ -7,7 +7,7 @@ import {
   type RefObject,
 } from 'react'
 import type { Video } from '../../shared/types.ts'
-import { formatDate } from '../format.ts'
+import { formatDate, formatViews } from '../format.ts'
 import { thumbnailUrl } from '../thumbnail.ts'
 import { groupByMonth, monthTarget, yearTarget, type MonthGroup } from '../game/months.ts'
 
@@ -177,6 +177,9 @@ const Row = memo(function Row({ video, monthStart, state, disabled, onSelect }: 
           <span className="row-title">{video.title}</span>
           <span className="row-date">
             {formatDate(video.publishedAt)}
+            {video.details && (
+              <span className="row-views">{formatViews(video.details.viewCount)}</span>
+            )}
             {state && <b>{state === 'answer' ? '出題動画' : 'あなたの回答'}</b>}
           </span>
         </span>

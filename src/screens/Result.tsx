@@ -135,7 +135,9 @@ export function Result({ channel, game, settings, answers, onRetry, onSettings, 
                       <span className="row-title">{video.title}</span>
                       <span className="row-date">
                         {formatDate(video.publishedAt)}
-                        {video.details && `・${formatViews(video.details.viewCount)}`}
+                        {video.details && (
+                          <span className="row-views">{formatViews(video.details.viewCount)}</span>
+                        )}
                       </span>
                     </span>
                     <span className="row-score">
