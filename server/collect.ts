@@ -1,13 +1,19 @@
-import type { Video, VideoType } from '../shared/types.ts'
+import type { Video, VideoDetails, VideoType } from '../shared/types.ts'
 import type { VideoPage, YouTube } from './youtube.ts'
 
 /** 種類ごとに優先して確保する割合 */
 const RESERVED_RATIO = 0.3
 /**
- * 1回の呼び出しで読むページの上限。Cloudflareの無料枠では外部に送れるのが50回までのため、
- * チャンネル情報の取得と拠点への保存の分を残す。非公開・削除済みの動画が多いチャンネルで上限に達する
+ * 1回の呼び出しでYouTube APIを呼ぶ回数（一覧のページと詳細の合計）の上限。Cloudflareの無料枠では
+ * 外部に送れるのが50回までのため、チャンネル情報の取得と拠点への保存の分を残す。
+ * 非公開・削除済みの動画が多いチャンネルで上限に達する
  */
-const MAX_PAGES = 45
+export const MAX_CALLS = 45
+/** 1回で詳細を取得できる本数 */
+const DETAILS_PER_CALL = 50
+
+/** その呼び出しで、あと何回APIを呼べるか */
+export type Budget = { calls: number }
 
 const TYPES: VideoType[] = ['video', 'short', 'live']
 
@@ -70,12 +76,12 @@ export async function collect(
   youtube: YouTube,
   channelId: string,
   limit: number,
+  budget: Budget,
   from?: Required<Collected>,
 ): Promise<Collected> {
   const reserved = reservedPerType(limit)
-  let pages = 0
   const readNext = async (source: Source) => {
-    pages++
+    budget.calls--
     const page = await youtube.listVideos(channelId, source.type, source.next)
     source.videos.push(...page.videos)
     source.next = page.nextPageToken
@@ -92,7 +98,7 @@ export async function collect(
         reached: saved?.reached ?? Infinity,
       }
       if (!from) await readNext(source)
-      while (source.next && source.videos.length < reserved && pages < MAX_PAGES) {
+      while (source.next && source.videos.length < reserved && budget.calls > 0) {
         await readNext(source)
       }
       return source
@@ -102,7 +108,7 @@ export async function collect(
   for (;;) {
     const source = sources.filter((s) => s.next).sort((a, b) => b.reached - a.reached)[0]
     if (!source || isSettled(sources, source.reached, limit)) break
-    if (pages >= MAX_PAGES) {
+    if (budget.calls <= 0) {
       // 取れた分で確定し、続きは読まない
       for (const s of sources) s.next = undefined
       break
@@ -138,22 +144,66 @@ export async function addLatest(
   channelId: string,
   stored: Video[],
   since: number,
+  budget: Budget,
 ): Promise<Video[]> {
-  let pages = 0
   const lists = await Promise.all(
     TYPES.map(async (type) => {
       const latest: Video[] = []
       let token: string | undefined
       do {
-        pages++
+        budget.calls--
         const page = await youtube.listVideos(channelId, type, token)
         latest.push(...page.videos)
         token = reachedTime(page) > since ? page.nextPageToken : undefined
-      } while (token && pages < MAX_PAGES)
+      } while (token && budget.calls > 0)
       return token ? latest : [...latest, ...stored.filter((v) => v.type === type)]
     }),
   )
-  return uniqueVideos(...lists)
+  return inheritDetails(uniqueVideos(...lists), stored)
+}
+
+/** 読み直した動画に、前に取得した詳細を引き継ぐ */
+export function inheritDetails(videos: Video[], previous: Video[]): Video[] {
+  const known = new Map(previous.map((video) => [video.id, video.details]))
+  return videos.map((video) => {
+    const details = known.get(video.id)
+    return details === undefined ? video : { ...video, details }
+  })
+}
+
+/**
+ * limit 本を選んだときに選ばれる動画のうち、詳細が未取得のものについて、budget の範囲で詳細を加える。
+ * 取得に失敗した分は未取得のままにする
+ */
+export async function addDetails(
+  youtube: YouTube,
+  videos: Video[],
+  limit: number,
+  budget: Budget,
+): Promise<Video[]> {
+  const ids = selectVideos(videos, limit)
+    .filter((video) => video.details === undefined)
+    .map((video) => video.id)
+  const chunks: string[][] = []
+  for (let i = 0; i < ids.length && budget.calls > 0; i += DETAILS_PER_CALL) {
+    budget.calls--
+    chunks.push(ids.slice(i, i + DETAILS_PER_CALL))
+  }
+
+  const found = new Map<string, VideoDetails | null>()
+  await Promise.all(
+    chunks.map(async (chunk) => {
+      try {
+        const details = await youtube.listDetails(chunk)
+        for (const id of chunk) found.set(id, details.get(id) ?? null)
+      } catch (error) {
+        console.error('details failed', error instanceof Error ? error.message : error)
+      }
+    }),
+  )
+  return videos.map((video) =>
+    found.has(video.id) ? { ...video, details: found.get(video.id) } : video,
+  )
 }
 
 /** ページ内で最も古い投稿日時。すべて非公開のページでは続きを優先して読むよう無限大にする */

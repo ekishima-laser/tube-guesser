@@ -1,5 +1,13 @@
 import type { Channel, ChannelVideos, MoreVideos, Video } from '../shared/types.ts'
-import { addLatest, collect, selectVideos, type Cursor } from './collect.ts'
+import {
+  addDetails,
+  addLatest,
+  collect,
+  inheritDetails,
+  MAX_CALLS,
+  selectVideos,
+  type Cursor,
+} from './collect.ts'
 import type { ChannelInput } from './input.ts'
 import { hasRoom, type Usage } from './quota.ts'
 import { YouTubeError, type YouTube } from './youtube.ts'
@@ -32,10 +40,15 @@ type ChannelRecord = {
 
 const playable = (record: ChannelRecord) => selectVideos(record.videos, record.limit)
 
+const lacksDetails = (record: ChannelRecord) =>
+  playable(record).some((video) => video.details === undefined)
+
+const hasMore = (record: ChannelRecord) => !!record.cursor || lacksDetails(record)
+
 const toResponse = (record: ChannelRecord): ChannelVideos => ({
   channel: record.channel,
   videos: playable(record),
-  more: !!record.cursor,
+  more: hasMore(record),
 })
 
 export type Store = Pick<KVNamespace, 'put'> & {
@@ -61,21 +74,27 @@ async function save(store: Store, key: string, value: string, createdAt: number,
   }
 }
 
-/** チャンネルの情報と、FIRST_LIMIT 本を選べるだけの動画を取得して保存する。チャンネルがなければ null */
+/**
+ * チャンネルの情報と、FIRST_LIMIT 本を選べるだけの動画を取得して保存する。チャンネルがなければ null。
+ * previous にある動画の詳細は引き継ぐ
+ */
 async function fetchRecord(
   youtube: YouTube,
   store: Store,
   id: string,
   now: number,
+  previous: Video[] = [],
 ): Promise<ChannelRecord | null> {
   const channel = await youtube.findChannel({ id })
   if (!channel) return null
-  const { videos, cursor } = await collect(youtube, id, FIRST_LIMIT)
+  const budget = { calls: MAX_CALLS }
+  const collected = await collect(youtube, id, FIRST_LIMIT, budget)
+  const videos = inheritDetails(collected.videos, previous)
   const record: ChannelRecord = {
     channel,
-    videos,
+    videos: await addDetails(youtube, videos, FIRST_LIMIT, budget),
     limit: FIRST_LIMIT,
-    cursor,
+    cursor: collected.cursor,
     createdAt: now,
     refreshedAt: now,
   }
@@ -120,10 +139,15 @@ export async function getChannelVideos(
   if (now - record.refreshedAt < REFRESH_AFTER) return toResponse(record)
 
   try {
-    const latest = await addLatest(youtube, id, record.videos, record.refreshedAt)
+    const budget = { calls: MAX_CALLS }
+    const latest = await addLatest(youtube, id, record.videos, record.refreshedAt, budget)
     // 続きの読み込み位置はもう使えないので、選ばれた動画だけを残す
     const videos = selectVideos(latest, record.limit)
-    const updated: ChannelRecord = { ...record, videos, refreshedAt: now }
+    const updated: ChannelRecord = {
+      ...record,
+      videos: await addDetails(youtube, videos, record.limit, budget),
+      refreshedAt: now,
+    }
     await save(store, recordKey(id), JSON.stringify(updated), record.createdAt, now)
     return toResponse(updated)
   } catch (error) {
@@ -136,7 +160,8 @@ export async function getChannelVideos(
 const NOTHING: MoreVideos = { videos: null, more: false }
 
 /**
- * クォータに余裕があれば、動画を MAX_VIDEOS 本まで増やす。増やせないときは videos を null にする。
+ * 遊ぶ動画に詳細が未取得のものがあれば、まず詳細を補う。
+ * なければ、クォータに余裕があるときに動画を MAX_VIDEOS 本まで増やす。増やせないときは videos を null にする。
  * 取得の直後なら続きから読む。時間がたっていれば最初から取り直し、続きは次の呼び出しで読む（more を true にする）。
  * 取得に失敗したら、以後は増やさない。失敗はまれで、やり直しても同じ理由で失敗しやすいため。
  */
@@ -149,30 +174,37 @@ export async function extendChannelVideos(
 ): Promise<MoreVideos> {
   const record = await readRecord(store, id)
   if (!record) return NOTHING
-  if (!record.cursor) {
-    // 増やす前の応答を受け取った画面にも、増やした結果を返す
-    return { videos: record.limit === MAX_VIDEOS ? playable(record) : null, more: false }
+  if (lacksDetails(record)) {
+    const videos = await addDetails(youtube, record.videos, record.limit, { calls: MAX_CALLS })
+    const completed: ChannelRecord = { ...record, videos }
+    await save(store, recordKey(id), JSON.stringify(completed), record.createdAt, now)
+    // 上限まで呼んでも補えなかったのは失敗したときなので、すぐにはやり直さない
+    return { videos: playable(completed), more: !!completed.cursor }
   }
+  // 前の応答を受け取った画面にも、今の結果を返す
+  if (!record.cursor) return { videos: playable(record), more: false }
   if (!(await hasRoom(usage, now))) return NOTHING
 
   try {
     if (now - record.createdAt > CURSOR_TTL) {
-      const created = await fetchRecord(youtube, store, id, now)
-      return created ? { videos: playable(created), more: !!created.cursor } : NOTHING
+      const created = await fetchRecord(youtube, store, id, now, record.videos)
+      return created ? { videos: playable(created), more: hasMore(created) } : NOTHING
     }
 
-    const { videos } = await collect(youtube, id, MAX_VIDEOS, {
+    const budget = { calls: MAX_CALLS }
+    const { videos } = await collect(youtube, id, MAX_VIDEOS, budget, {
       videos: record.videos,
       cursor: record.cursor,
     })
+    const selected = selectVideos(videos, MAX_VIDEOS)
     const extended: ChannelRecord = {
       ...record,
-      videos: selectVideos(videos, MAX_VIDEOS),
+      videos: await addDetails(youtube, selected, MAX_VIDEOS, budget),
       limit: MAX_VIDEOS,
       cursor: undefined,
     }
     await save(store, recordKey(id), JSON.stringify(extended), record.createdAt, now)
-    return { videos: extended.videos, more: false }
+    return { videos: extended.videos, more: lacksDetails(extended) }
   } catch (error) {
     console.error('extend failed', error instanceof Error ? error.message : error)
     const finished: ChannelRecord = { ...record, cursor: undefined }

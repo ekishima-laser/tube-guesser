@@ -32,9 +32,9 @@ export function Setup({ channel, settings, onChange, onStart, onHome }: Props) {
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
-    // 裏で本数を増やす。取り直しと続きの取得で、最大2回呼び出す。失敗しても今の本数で遊べる
+    // 裏で本数を増やし、詳細を補う。詳細の補完・取り直し・続きの取得で、最大5回呼び出す。失敗しても今の動画で遊べる
     const extend = async () => {
-      for (let i = 0; i < 2; i++) {
+      for (let i = 0; i < 5; i++) {
         const more = await fetchMoreVideos(channel.id, signal)
         if (more.videos) setVideos(more.videos)
         if (!more.more) return
