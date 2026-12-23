@@ -1,16 +1,29 @@
 /** 出題動画のうち、見えている情報 */
 export type Reveal = {
-  /** 0: なし、1: サムネイル、2: 埋め込みプレーヤー */
-  media: 0 | 1 | 2
+  /** 0: なし、1: モザイクをかけたサムネイル、2: サムネイル、3: 埋め込みプレーヤー */
+  media: Media
   /** タイトルの各文字が見えているか */
   title: boolean[]
   /** はじめから見えていた文字数。減点に含めない */
   free: number
 }
 
+export type Media = 0 | 1 | 2 | 3
+
+/** サムネイルを完全に見せる段階 */
+export const THUMBNAIL = 2
+/** 埋め込みプレーヤーを見せる段階 */
+export const PLAYER = 3
+
 const INITIAL_TITLE = 5
-/** 映像を1段階開くごとの減点 */
-export const MEDIA_LOSS = 200
+/** サムネイルを1段階開くごとの減点 */
+const THUMBNAIL_STEP_LOSS = 100
+/** 埋め込みプレーヤーを開く減点 */
+const PLAYER_LOSS = 200
+
+/** media の段階から次の段階へ開くときの減点 */
+export const nextMediaLoss = (media: Media) => (media < THUMBNAIL ? THUMBNAIL_STEP_LOSS : PLAYER_LOSS)
+
 const TITLE_LOSS_PER_CHAR = 20
 const MAX_TITLE_LOSS = 600
 
@@ -46,8 +59,9 @@ export function revealNext(title: boolean[], step: number): boolean[] {
 export const revealAt = (title: boolean[], index: number) =>
   title.map((shown, i) => shown || i === index)
 
-/** 映像を開いたことによる減点。1段階ごとに一定 */
-export const mediaLoss = (reveal: Reveal) => reveal.media * MEDIA_LOSS
+/** 映像を開いたことによる減点 */
+export const mediaLoss = ({ media }: Reveal) =>
+  Math.min(media, THUMBNAIL) * THUMBNAIL_STEP_LOSS + (media === PLAYER ? PLAYER_LOSS : 0)
 
 export type RevealLosses = { mediaLoss: number; titleLoss: number }
 

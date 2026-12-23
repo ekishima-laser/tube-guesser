@@ -630,6 +630,14 @@ fieldset:disabled .setting-row:hover {
   object-fit: cover;
 }
 
+/* 小さく描いた画像を引き伸ばし、マスの境目をくっきり見せる */
+.player .mosaic {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
 a.player > span {
   position: absolute;
   inset: auto 0 0;

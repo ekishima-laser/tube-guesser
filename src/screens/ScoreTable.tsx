@@ -5,7 +5,7 @@ import { MAX_SCORE } from '../game/score.ts'
 
 type Props = { answer: Answer }
 
-const MEDIA_LABELS = ['サムネイルなし', 'サムネイル', '動画'] as const
+const MEDIA_LABELS = ['サムネイルなし', 'モザイク', 'サムネイル', '動画'] as const
 
 const loss = (points: number) => (points > 0 ? `−${formatScore(points)}` : '0')
 

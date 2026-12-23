@@ -220,7 +220,7 @@ describe('得点', () => {
       question,
       picked: video('a', 1100),
       seconds: 75.5,
-      reveal: { media: 1, title: revealNext(initialReveal(chars(40), false).title, 10), free: 5 },
+      reveal: { media: 2, title: revealNext(initialReveal(chars(40), false).title, 10), free: 5 },
       titleLength: 40,
       listLength: 400,
       now: NOW,
@@ -276,9 +276,11 @@ describe('情報の表示', () => {
     expect(splitTitle('あ👨‍👩‍👧🇯🇵')).toEqual(['あ', '👨‍👩‍👧', '🇯🇵'])
   })
 
-  test('映像は1段階200点、タイトルは1文字20点（最大600点）減る', () => {
+  test('サムネイルは1段階100点、動画は200点、タイトルは1文字20点（最大600点）減る', () => {
     expect(mediaLoss({ media: 0, title: [], free: 0 })).toBe(0)
-    expect(mediaLoss({ media: 2, title: [], free: 0 })).toBe(400)
+    expect(mediaLoss({ media: 1, title: [], free: 0 })).toBe(100)
+    expect(mediaLoss({ media: 2, title: [], free: 0 })).toBe(200)
+    expect(mediaLoss({ media: 3, title: [], free: 0 })).toBe(400)
     expect(titleLoss(0)).toBe(0)
     expect(titleLoss(15)).toBe(300)
     expect(titleLoss(35)).toBe(600)

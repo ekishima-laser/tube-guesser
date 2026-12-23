@@ -4,18 +4,21 @@ import { formatSeconds, formatViews } from '../format.ts'
 import { answerOf, type Answer, type Game } from '../game/game.ts'
 import {
   initialReveal,
+  nextMediaLoss,
   openedCount,
-  MEDIA_LOSS,
+  PLAYER,
   revealAt,
   revealLosses,
   revealNext,
   splitTitle,
+  THUMBNAIL,
+  type Media,
 } from '../game/reveal.ts'
 import { animateScroll } from '../scroll.ts'
 import { ConfirmDialog, QuitDialog } from './Dialogs.tsx'
 import { Duration } from './Duration.tsx'
 import { Page } from './Page.tsx'
-import { LargeThumbnail, Player } from './Player.tsx'
+import { LargeThumbnail, MosaicThumbnail, Player } from './Player.tsx'
 import { LiveStats, QuestionSkeleton, QuestionTitle, Stats } from './QuestionText.tsx'
 import { ResultPanel } from './ResultPanel.tsx'
 import { ScoreTable } from './ScoreTable.tsx'
@@ -170,12 +173,14 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
               nextRef={nextRef}
               onNext={next}
             />
-          ) : reveal.media === 2 ? (
+          ) : reveal.media === PLAYER ? (
             <Player key={question.id} videoId={question.id} />
           ) : (
             <div className="player">
-              {reveal.media === 1 ? (
+              {reveal.media === THUMBNAIL ? (
                 <LargeThumbnail key={question.id} videoId={question.id} />
+              ) : reveal.media > 0 ? (
+                <MosaicThumbnail key={question.id} videoId={question.id} />
               ) : (
                 <img src="/hidden-thumbnail.svg" alt="" />
               )}
@@ -183,10 +188,14 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
               <button
                 type="button"
                 className="reveal-media"
-                onClick={() => setReveal({ ...reveal, media: reveal.media === 0 ? 1 : 2 })}
+                onClick={() => setReveal({ ...reveal, media: (reveal.media + 1) as Media })}
               >
-                {reveal.media === 0 ? 'サムネイルを見る' : '動画を見る'}
-                <small>−{MEDIA_LOSS}点</small>
+                {reveal.media === 0
+                  ? 'サムネイルを見る'
+                  : reveal.media < THUMBNAIL
+                    ? 'モザイクを外す'
+                    : '動画を見る'}
+                <small>−{nextMediaLoss(reveal.media)}点</small>
               </button>
             </div>
           )}

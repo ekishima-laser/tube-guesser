@@ -58,6 +58,68 @@ export function LargeThumbnail({ videoId, className }: { videoId: string; classN
   )
 }
 
+/** モザイクの横のマス数 */
+const MOSAIC_COLUMNS = 64
+
+/** LargeThumbnail と同じ画像を、高解像度版がなければ標準版にして読み込む */
+function loadLargeThumbnail(videoId: string, onLoad: (image: HTMLImageElement) => void) {
+  const load = (size: 'maxresdefault' | 'hqdefault') => {
+    const image = new Image()
+    const fallback = () => size === 'maxresdefault' && load('hqdefault')
+    image.onload = () => (image.naturalWidth <= 120 ? fallback() : onLoad(image))
+    image.onerror = fallback
+    image.src = thumbnailUrl(videoId, size)
+  }
+  load('maxresdefault')
+}
+
+/** 16:9の中央を切り出し、半分ずつ縮めて width×height にする。一度に縮めると色が平均されない */
+function drawMosaic(canvas: HTMLCanvasElement, image: HTMLImageElement, width: number) {
+  const height = Math.round((width * 9) / 16)
+  let sw = image.naturalWidth
+  let sh = Math.round((sw * 9) / 16)
+  if (sh > image.naturalHeight) {
+    sh = image.naturalHeight
+    sw = Math.round((sh * 16) / 9)
+  }
+  let source: CanvasImageSource = image
+  let sx = (image.naturalWidth - sw) / 2
+  let sy = (image.naturalHeight - sh) / 2
+  while (sw > width * 2) {
+    const step = document.createElement('canvas')
+    step.width = Math.ceil(sw / 2)
+    step.height = Math.ceil(sh / 2)
+    step.getContext('2d')!.drawImage(source, sx, sy, sw, sh, 0, 0, step.width, step.height)
+    source = step
+    sx = sy = 0
+    sw = step.width
+    sh = step.height
+  }
+  canvas.width = width
+  canvas.height = height
+  canvas.getContext('2d')!.drawImage(source, sx, sy, sw, sh, 0, 0, width, height)
+}
+
+/** モザイクをかけたサムネイル */
+export function MosaicThumbnail({ videoId }: { videoId: string }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const [image, setImage] = useState<HTMLImageElement | null>(null)
+
+  useEffect(() => {
+    let active = true
+    loadLargeThumbnail(videoId, (loaded) => active && setImage(loaded))
+    return () => {
+      active = false
+    }
+  }, [videoId])
+
+  useEffect(() => {
+    if (ref.current && image) drawMosaic(ref.current, image, MOSAIC_COLUMNS)
+  }, [image])
+
+  return <canvas ref={ref} className="mosaic" />
+}
+
 /** 出題動画の埋め込みプレーヤー。埋め込めない動画はサムネイルとリンクを表示する */
 export function Player({ videoId }: { videoId: string }) {
   const ref = useRef<HTMLDivElement>(null)
