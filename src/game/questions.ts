@@ -9,11 +9,21 @@ export const listVideos = (videos: Video[], settings: Settings) =>
 /** 全角・半角と大文字・小文字を区別しないようにそろえる */
 const normalize = (text: string) => text.normalize('NFKC').toLowerCase()
 
-/** 絞り込みに使う言葉。オフか、言葉がなければ null */
-function wordOf(filter: WordFilter): string | null {
-  const word = normalize(filter.word).trim()
-  return filter.on && word ? word : null
-}
+/** 言葉の区切り */
+const WORD_SEPARATOR = /[、,，]/
+
+/** 絞り込みに使う言葉。入力のままの表記で返す。オフなら空 */
+export const wordsOf = (filter: WordFilter): string[] =>
+  filter.on
+    ? filter.word
+        .split(WORD_SEPARATOR)
+        .map((w) => w.trim())
+        .filter(Boolean)
+    : []
+
+/** title がいずれかの言葉を含むか */
+const includesAny = (title: string, words: string[]) =>
+  words.some((w) => title.includes(normalize(w)))
 
 /** 地域制限・年齢制限・子ども向けの動画と、詳細を取得できなかった動画。詳細が未取得の動画は含めない */
 function isRestricted({ details }: Video): boolean {
@@ -86,14 +96,14 @@ function popularOnly(
 
 /** 出題の候補にする動画。videos は新しい順 */
 export function listCandidates(videos: Video[], settings: Settings, now = Date.now()): Video[] {
-  const excluded = wordOf(settings.excludeWord)
-  const included = wordOf(settings.includeWord)
+  const excluded = wordsOf(settings.excludeWord)
+  const included = wordsOf(settings.includeWord)
   const filtered = listVideos(videos, settings).filter((v) => {
     if (isRestricted(v)) return false
     if (settings.excludeDated && hasDate(v.title)) return false
     const title = normalize(v.title)
-    if (excluded && title.includes(excluded)) return false
-    if (included && !title.includes(included)) return false
+    if (excluded.length && includesAny(title, excluded)) return false
+    if (included.length && !includesAny(title, included)) return false
     return true
   })
   return settings.popular ? popularOnly(videos, filtered, settings, now) : filtered

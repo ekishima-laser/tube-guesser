@@ -13,6 +13,7 @@ import {
   TYPES,
 } from './settingLabels.ts'
 import { totalScore } from '../game/score.ts'
+import { wordsOf } from '../game/questions.ts'
 import { channelUrl, shareText, xPostUrl } from '../share.ts'
 import { thumbnailUrl } from '../thumbnail.ts'
 import { ChannelLabel } from './ChannelLabel.tsx'
@@ -171,9 +172,13 @@ type AppliedSettingsProps = { settings: Settings; questionCount: number }
 /** 適用中の出題設定。配信者向けの設定は出さない。出題数は実際に出題した数で示す */
 function AppliedSettings({ settings, questionCount }: AppliedSettingsProps) {
   const label = <T,>(list: [T, string][], value: T) => list.find(([v]) => v === value)![1]
-  const word = (filter: WordFilter) => filter.on && filter.word.trim()
-  const excluded = word(settings.excludeWord)
-  const included = word(settings.includeWord)
+  // 「朝活」か「雑談」の形にする
+  const words = (filter: WordFilter) =>
+    wordsOf(filter)
+      .map((w) => `「${w}」`)
+      .join('か')
+  const excluded = words(settings.excludeWord)
+  const included = words(settings.includeWord)
   const items = [
     settings.count === 'all' && !settings.trial
       ? `${label(COUNTS, 'all')}（${questionCount}問）`
@@ -183,8 +188,8 @@ function AppliedSettings({ settings, questionCount }: AppliedSettingsProps) {
       .join('・'),
     `出題の偏り: ${label(BIASES, settings.bias)}`,
     settings.showBrackets && SHOW_BRACKETS,
-    excluded && `「${excluded}」を含む動画を出題しない`,
-    included && `「${included}」を含む動画を出題する`,
+    excluded && `${excluded}を含む動画を出題しない`,
+    included && `${included}を含む動画を出題する`,
     settings.excludeDated && EXCLUDE_DATED,
     settings.includeFirst && INCLUDE_FIRST,
     settings.popular && POPULAR,

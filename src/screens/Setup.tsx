@@ -174,13 +174,13 @@ export function Setup({ channel, settings, onChange, onStart, onHome }: Props) {
           </label>
           <WordSetting
             label="指定した言葉を含む動画を出題しない"
-            placeholder="朝活"
+            placeholder="朝活、雑談"
             filter={settings.excludeWord}
             onChange={(excludeWord) => set({ excludeWord })}
           />
           <WordSetting
             label="指定した言葉を含む動画を出題する"
-            placeholder="雑談"
+            placeholder="コラボ、凸"
             filter={settings.includeWord}
             onChange={(includeWord) => set({ includeWord })}
           />

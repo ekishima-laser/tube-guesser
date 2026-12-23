@@ -14,7 +14,7 @@ import {
   titleLoss,
 } from './reveal.ts'
 import { answerOf } from './game.ts'
-import { listCandidates, listVideos, pickQuestions, popularity } from './questions.ts'
+import { listCandidates, listVideos, pickQuestions, popularity, wordsOf } from './questions.ts'
 import { missLoss, missRatio, scoreBreakdown, timeLoss } from './score.ts'
 import { DEFAULT_SETTINGS, settingsFromQuery, settingsQuery, type Settings } from './settings.ts'
 
@@ -159,6 +159,20 @@ describe('出題', () => {
     // オフか言葉が空なら絞り込まない
     expect(ids({ excludeWord: { on: false, word: 'part' }, includeWord: { on: true, word: ' ' } })).toHaveLength(3)
     expect(listVideos(videos, { ...DEFAULT_SETTINGS, includeWord: { on: true, word: '歌' } })).toHaveLength(3)
+  })
+
+  test('言葉は「、」か「,」で区切って複数指定でき、いずれかを含むかで判定する', () => {
+    const videos = [
+      video('a', 1, 'video', '【歌ってみた】新曲'),
+      video('b', 2, 'video', 'ゲーム実況 Part1'),
+      video('c', 3, 'video', 'ＰＡＲＴ２ 雑談'),
+    ]
+    const ids = (settings: Partial<Settings>) =>
+      listCandidates(videos, { ...DEFAULT_SETTINGS, ...settings }).map((v) => v.id)
+    expect(ids({ excludeWord: { on: true, word: '歌、雑談' } })).toEqual(['b'])
+    expect(ids({ includeWord: { on: true, word: ' 歌 ，ゲーム, ' } })).toEqual(['a', 'b'])
+    expect(wordsOf({ on: true, word: '朝活、、 雑談 ,' })).toEqual(['朝活', '雑談'])
+    expect(wordsOf({ on: false, word: '朝活' })).toEqual([])
   })
 
   test('1問だけ出題する設定は出題数より優先する', () => {
