@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { formatScore } from '../format.ts'
 import { MAX_SCORE } from '../game/score.ts'
 import { thumbnailUrl } from '../thumbnail.ts'
+import { ExternalIcon } from './icons.tsx'
 import { LargeThumbnail } from './Player.tsx'
 import { ScoreBar } from './ScoreBar.tsx'
 import { useCountUp } from './useCountUp.ts'
@@ -52,7 +53,18 @@ export function ResultPanel(props: ResultPanelProps) {
         </button>
       </div>
       <ScoreBar score={shownScore} />
-      <LargeThumbnail videoId={videoId} className="result-thumb" />
+      <a
+        className="result-thumb"
+        href={`https://www.youtube.com/watch?v=${videoId}`}
+        target="_blank"
+        rel="noreferrer"
+      >
+        <LargeThumbnail videoId={videoId} />
+        <span className="result-thumb-label">
+          <ExternalIcon />
+          YouTubeで見る
+        </span>
+      </a>
       <button type="button" className="primary result-next" ref={nextRef} onClick={onNext}>
         {nextId && (
           <img

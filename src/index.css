@@ -1016,6 +1016,31 @@ a.player > span {
 
 .player .result-thumb {
   left: 0.75rem;
+  overflow: hidden;
+  background: #000;
+}
+
+/* マウスを重ねるか選んだときに、暗くして文字を出す */
+.result-thumb-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 0.375rem;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  font-size: min(1.125rem, 6cqh);
+  font-weight: bold;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 0.8);
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.result-thumb:hover .result-thumb-label,
+.result-thumb:focus-visible .result-thumb-label {
+  opacity: 1;
 }
 
 .result-next {
