@@ -94,8 +94,8 @@ function popularOnly(
   return judged.filter((v) => picked.has(v))
 }
 
-/** 出題の候補にする動画。videos は新しい順 */
-export function listCandidates(videos: Video[], settings: Settings, now = Date.now()): Video[] {
+/** 偏り以外の設定で絞り込んだ動画。videos は新しい順 */
+function listEligible(videos: Video[], settings: Settings, now: number): Video[] {
   const excluded = wordsOf(settings.excludeWord)
   const included = wordsOf(settings.includeWord)
   const filtered = listVideos(videos, settings).filter((v) => {
@@ -108,6 +108,23 @@ export function listCandidates(videos: Video[], settings: Settings, now = Date.n
   })
   return settings.popular ? popularOnly(videos, filtered, settings, now) : filtered
 }
+
+/**
+ * 偏りがあるとき、eligible のうち新しい側（古い側）の半分。出題数に足りなければ、足りるまで続きの動画を加える。
+ * 最初の動画を必ず出題する設定では、最も古い動画も加える
+ */
+function biasedSide(eligible: Video[], settings: Settings): Video[] {
+  if (settings.bias === 'even') return eligible
+  const half = Math.ceil(eligible.length / 2)
+  const size = Math.max(half, questionCount(settings, half))
+  if (settings.bias === 'old') return eligible.slice(-size)
+  const side = eligible.slice(0, size)
+  return settings.includeFirst && size < eligible.length ? [...side, eligible.at(-1)!] : side
+}
+
+/** 出題の候補にする動画。videos は新しい順 */
+export const listCandidates = (videos: Video[], settings: Settings, now = Date.now()): Video[] =>
+  biasedSide(listEligible(videos, settings, now), settings)
 
 /** 出題する本数。候補が足りないときも、設定どおりの本数を返す */
 export function questionCount(settings: Settings, candidates: number): number {
@@ -129,14 +146,16 @@ export function pickQuestions(
   random: () => number = Math.random,
   now = Date.now(),
 ): Video[] | null {
-  const candidates = listCandidates(videos, settings, now)
+  const eligible = listEligible(videos, settings, now)
+  const candidates = biasedSide(eligible, settings)
   const count = questionCount(settings, candidates.length)
   if (candidates.length < count) return null
 
-  const pool = candidates.map((video, i) => ({
-    video,
-    weight: weightOf(i, candidates.length, settings.bias),
-  }))
+  // 重みは、半分に絞る前の順位で決める
+  const inSide = new Set(candidates)
+  const pool = eligible
+    .map((video, i) => ({ video, weight: weightOf(i, eligible.length, settings.bias) }))
+    .filter((p) => inSide.has(p.video))
   const picked: Video[] = []
   if (settings.includeFirst) picked.push(pool.pop()!.video)
 

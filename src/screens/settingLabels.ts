@@ -15,8 +15,8 @@ export const COUNTS: [QuestionCount, string][] = [
 ]
 export const BIASES: [Bias, string][] = [
   ['even', '均等'],
-  ['recent', '最近の動画が多め'],
-  ['old', '古い動画が多め'],
+  ['recent', '新しい動画のみ'],
+  ['old', '古い動画のみ'],
 ]
 export const ORDERS: [Order, string][] = [
   ['random', 'ランダム'],

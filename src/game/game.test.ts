@@ -199,17 +199,36 @@ describe('出題', () => {
     }
   })
 
-  test.each([
-    ['recent', 0.75],
-    ['even', 0.5],
-    ['old', 0.25],
-  ] as const)('偏り %s では新しい半分が約 %d を占める', (bias, expected) => {
-    let recent = 0
+  test.each(['recent', 'old'] as const)('偏り %s では片側の半分だけから、端に近いほど多く出題する', (bias) => {
+    let near = 0
     for (let i = 0; i < 2000; i++) {
       const picked = pickQuestions(many(200), { ...DEFAULT_SETTINGS, bias })!
-      recent += picked.filter((v) => Number(v.id) < 100).length
+      // 偏らせる側の端からの順位
+      const ranks = picked.map((v) => (bias === 'recent' ? Number(v.id) : 199 - Number(v.id)))
+      expect(Math.max(...ranks)).toBeLessThan(100)
+      near += ranks.filter((rank) => rank < 50).length
     }
-    expect(Math.abs(recent / 10_000 - expected)).toBeLessThan(0.04)
+    // 重みは端から200, 199, …, 101
+    expect(Math.abs(near / 10_000 - 8775 / 15_050)).toBeLessThan(0.04)
+  })
+
+  test('偏りがあるとき、半分で出題数に足りなければ続きの動画を加える', () => {
+    const ids = (count: number, settings: Partial<Settings>) =>
+      listCandidates(many(count), { ...DEFAULT_SETTINGS, ...settings }).map((v) => Number(v.id))
+    expect(ids(7, { bias: 'recent' })).toEqual([0, 1, 2, 3, 4])
+    expect(ids(7, { bias: 'old' })).toEqual([2, 3, 4, 5, 6])
+    expect(ids(7, { bias: 'recent', count: 'all' })).toEqual([0, 1, 2, 3])
+    expect(pickQuestions(many(4), { ...DEFAULT_SETTINGS, bias: 'recent' })).toBeNull()
+  })
+
+  test('最近の動画に偏らせても、最初の動画を必ず出題する', () => {
+    const settings = { ...DEFAULT_SETTINGS, bias: 'recent' as const, includeFirst: true }
+    for (let i = 0; i < 50; i++) {
+      const ids = pickQuestions(many(100), settings)!.map((v) => Number(v.id))
+      expect(ids).toContain(99)
+      expect(ids.filter((id) => id < 50)).toHaveLength(4)
+    }
+    expect(pickQuestions(many(10), { ...settings, count: 'all' })).toHaveLength(6)
   })
 })
 
