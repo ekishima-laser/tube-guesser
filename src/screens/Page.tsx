@@ -41,7 +41,7 @@ export function Page({ onLogo, headerEnd, game, wide, faceSpace, children }: Pro
             })
           }
         >
-          つべげっさー
+          <img src="/logo.svg" alt="つべげっさー" width="100" height="40" />
         </a>
         {headerEnd}
       </header>
