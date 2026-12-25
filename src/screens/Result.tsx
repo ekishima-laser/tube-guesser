@@ -190,11 +190,11 @@ function AppliedSettings({ settings, questionCount }: AppliedSettingsProps) {
     `出題の偏り: ${label(BIASES, settings.bias)}`,
     `出題の順番: ${label(ORDERS, settings.order)}`,
     settings.showBrackets && SHOW_BRACKETS,
+    settings.popular && POPULAR,
     excluded && `${excluded}を含む動画を出題しない`,
     included && `${included}を含む動画を出題する`,
     settings.excludeDated && EXCLUDE_DATED,
     settings.includeFirst && INCLUDE_FIRST,
-    settings.popular && POPULAR,
   ].filter(Boolean)
   return (
     <div className="applied-settings">

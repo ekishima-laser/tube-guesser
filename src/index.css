@@ -467,12 +467,20 @@ fieldset {
 
 /* 設定の項目は、結果画面のリンクと同じく一覧の形で並べる */
 .setting-group {
-  margin-bottom: 1.5rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+}
+
+.setting-group:not(:last-of-type) {
   border-bottom: 1px solid var(--line);
 }
 
 .setting-group legend {
-  margin-bottom: 0.5rem;
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 0.25rem;
   padding: 0;
   color: var(--muted);
   font-size: 0.875rem;
@@ -480,42 +488,110 @@ fieldset {
 }
 
 .setting-row {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  min-height: 48px;
-  padding: 0 0.5rem;
-  border-top: 1px solid var(--line);
+}
+
+.setting-row label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 40px;
   cursor: pointer;
 }
 
-.setting-row:hover {
-  background: var(--surface);
+/* 押しやすいよう、見た目の丸より広い範囲で受け付ける */
+.help button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
 }
 
-fieldset:disabled .setting-row {
+.setting-group legend .help button {
+  margin: -10px 0;
+}
+
+.help button > span {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: bold;
+  line-height: 1;
+}
+
+.help button:is(:hover, [aria-expanded='true']) {
+  color: var(--accent);
+}
+
+/* 画面からはみ出さないよう、アイコンではなく行の左端に合わせる */
+.help-text {
+  position: absolute;
+  z-index: 3;
+  bottom: 100%;
+  left: 0;
+  max-width: min(100%, 28rem);
+}
+
+.help-text > span {
+  display: block;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 0.875rem;
+  font-weight: normal;
+  line-height: 1.5;
+  /* 文中の改行をそのまま表示する */
+  white-space: pre-line;
+}
+
+/* 選択肢が短い設定は、項目どうしで縦の位置をそろえて横に並べる。広ければ4列、狭ければ3列か2列 */
+.setting-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(6.5rem, 22%), 1fr));
+  gap: 0 0.5rem;
+}
+
+.setting-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 40px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+fieldset:disabled .setting-option {
   opacity: 0.5;
   cursor: default;
 }
 
-fieldset:disabled .setting-row:hover {
-  background: none;
-}
-
 .setting-note {
-  padding: 0.5rem;
-  border-top: 1px solid var(--line);
+  margin-top: 0.5rem;
   color: var(--muted);
   font-size: 0.875rem;
 }
 
-.setting-row small {
-  margin-left: auto;
+.setting-option small {
+  display: block;
+  line-height: 1.2;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
-.setting-row input {
+.setting-row input,
+.setting-option input {
   flex: none;
   width: 18px;
   height: 18px;
@@ -524,7 +600,8 @@ fieldset:disabled .setting-row:hover {
 }
 
 .setting-words {
-  padding: 0.25rem 0.5rem 0.75rem 2.25rem;
+  /* 左はチェックボックスの幅と間隔の分 */
+  padding: 0.25rem 0 0.5rem calc(18px + 0.5rem);
 }
 
 .setting-words input {

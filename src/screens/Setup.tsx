@@ -6,12 +6,14 @@ import type { Settings, WordFilter } from '../game/settings.ts'
 import { channelUrl } from '../share.ts'
 import { ChannelLabel } from './ChannelLabel.tsx'
 import { CopyLink } from './CopyLink.tsx'
+import { Help } from './Help.tsx'
 import { LinkIcon, SearchIcon } from './icons.tsx'
 import { useWide } from './useWide.ts'
 import {
   BIASES,
   COUNTS,
   EXCLUDE_DATED,
+  HELP,
   INCLUDE_FIRST,
   ORDERS,
   POPULAR,
@@ -116,18 +118,22 @@ export function Setup({ channel, settings, onChange, onStart, onHome }: Props) {
         {/* お試し用の1問だけ出題する設定が優先する */}
         <fieldset className="setting-group" disabled={settings.trial}>
           <legend>出題数</legend>
-          {COUNTS.map(([value, label]) => (
-            <label key={value} className="setting-row">
-              <input
-                type="radio"
-                name="count"
-                checked={settings.count === value}
-                onChange={() => set({ count: value })}
-              />
-              {label}
-              {value === 'all' && videos && `（${count}問）`}
-            </label>
-          ))}
+          <div className="setting-options">
+            {COUNTS.map(([value, label]) => (
+              <label key={value} className="setting-option">
+                <input
+                  type="radio"
+                  name="count"
+                  checked={settings.count === value}
+                  onChange={() => set({ count: value })}
+                />
+                <span>
+                  {label}
+                  {value === 'all' && videos && <small>{count}問</small>}
+                </span>
+              </label>
+            ))}
+          </div>
           {settings.trial && (
             <p className="setting-note">配信者向け ＞ 1問だけ出題（お試し用） がONになっています。</p>
           )}
@@ -135,123 +141,118 @@ export function Setup({ channel, settings, onChange, onStart, onHome }: Props) {
 
         <fieldset className="setting-group">
           <legend>出題する種類</legend>
-          {TYPES.map(([type, label]) => (
-            <label key={type} className="setting-row">
-              <input
-                type="checkbox"
-                checked={settings.types.includes(type)}
-                onChange={() => toggleType(type)}
-              />
-              {label}
-              {videos && <small>{videos.filter((v) => v.type === type).length}本</small>}
-            </label>
-          ))}
+          <div className="setting-options">
+            {TYPES.map(([type, label]) => (
+              <label key={type} className="setting-option">
+                <input
+                  type="checkbox"
+                  checked={settings.types.includes(type)}
+                  onChange={() => toggleType(type)}
+                />
+                <span>
+                  {label}
+                  {videos && <small>{videos.filter((v) => v.type === type).length}本</small>}
+                </span>
+              </label>
+            ))}
+          </div>
         </fieldset>
 
         <fieldset className="setting-group">
-          <legend>出題の偏り</legend>
-          {BIASES.map(([bias, label]) => (
-            <label key={bias} className="setting-row">
-              <input
-                type="radio"
-                name="bias"
-                checked={settings.bias === bias}
-                onChange={() => set({ bias })}
-              />
-              {label}
-            </label>
-          ))}
+          <legend>
+            出題の偏り
+            <Help about="出題の偏り" text={HELP.bias} />
+          </legend>
+          <div className="setting-options">
+            {BIASES.map(([bias, label]) => (
+              <label key={bias} className="setting-option">
+                <input
+                  type="radio"
+                  name="bias"
+                  checked={settings.bias === bias}
+                  onChange={() => set({ bias })}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
         </fieldset>
 
         <fieldset className="setting-group">
           <legend>出題の順番</legend>
-          {ORDERS.map(([order, label]) => (
-            <label key={order} className="setting-row">
-              <input
-                type="radio"
-                name="order"
-                checked={settings.order === order}
-                onChange={() => set({ order })}
-              />
-              {label}
-            </label>
-          ))}
+          <div className="setting-options">
+            {ORDERS.map(([order, label]) => (
+              <label key={order} className="setting-option">
+                <input
+                  type="radio"
+                  name="order"
+                  checked={settings.order === order}
+                  onChange={() => set({ order })}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
         </fieldset>
 
         <fieldset className="setting-group">
           <legend>その他</legend>
-          <label className="setting-row">
-            <input
-              type="checkbox"
-              checked={settings.showBrackets}
-              onChange={(event) => set({ showBrackets: event.target.checked })}
-            />
-            {SHOW_BRACKETS}
-          </label>
+          <CheckSetting
+            label={SHOW_BRACKETS}
+            checked={settings.showBrackets}
+            onChange={(showBrackets) => set({ showBrackets })}
+          />
+          <CheckSetting
+            label={POPULAR}
+            help={HELP.popular}
+            checked={settings.popular}
+            onChange={(popular) => set({ popular })}
+          />
           <WordSetting
             label="指定した言葉を含む動画を出題しない"
+            help={HELP.excludeWord}
             placeholder="朝活、雑談"
             filter={settings.excludeWord}
             onChange={(excludeWord) => set({ excludeWord })}
           />
           <WordSetting
             label="指定した言葉を含む動画を出題する"
+            help={HELP.includeWord}
             placeholder="コラボ、凸"
             filter={settings.includeWord}
             onChange={(includeWord) => set({ includeWord })}
           />
-          <label className="setting-row">
-            <input
-              type="checkbox"
-              checked={settings.excludeDated}
-              onChange={(event) => set({ excludeDated: event.target.checked })}
-            />
-            {EXCLUDE_DATED}
-          </label>
-          <label className="setting-row">
-            <input
-              type="checkbox"
-              checked={settings.includeFirst}
-              onChange={(event) => set({ includeFirst: event.target.checked })}
-            />
-            {INCLUDE_FIRST}
-          </label>
-          <label className="setting-row">
-            <input
-              type="checkbox"
-              checked={settings.popular}
-              onChange={(event) => set({ popular: event.target.checked })}
-            />
-            {POPULAR}
-          </label>
+          <CheckSetting
+            label={EXCLUDE_DATED}
+            checked={settings.excludeDated}
+            onChange={(excludeDated) => set({ excludeDated })}
+          />
+          <CheckSetting
+            label={INCLUDE_FIRST}
+            checked={settings.includeFirst}
+            onChange={(includeFirst) => set({ includeFirst })}
+          />
         </fieldset>
 
         <fieldset className="setting-group">
           <legend>配信者向け</legend>
-          <label className="setting-row">
-            <input
-              type="checkbox"
-              checked={settings.commentSpace}
-              onChange={(event) => set({ commentSpace: event.target.checked })}
-            />
-            コメントを表示するスペースを空ける
-          </label>
-          <label className="setting-row">
-            <input
-              type="checkbox"
-              checked={settings.faceSpace}
-              onChange={(event) => set({ faceSpace: event.target.checked })}
-            />
-            あなたがいるためのスペースを空ける
-          </label>
-          <label className="setting-row">
-            <input
-              type="checkbox"
-              checked={settings.trial}
-              onChange={(event) => set({ trial: event.target.checked })}
-            />
-            1問だけ出題（お試し用）
-          </label>
+          <CheckSetting
+            label="コメントを表示するスペースを空ける"
+            help={HELP.commentSpace}
+            checked={settings.commentSpace}
+            onChange={(commentSpace) => set({ commentSpace })}
+          />
+          <CheckSetting
+            label="あなたがいるためのスペースを空ける"
+            help={HELP.faceSpace}
+            checked={settings.faceSpace}
+            onChange={(faceSpace) => set({ faceSpace })}
+          />
+          <CheckSetting
+            label="1問だけ出題（お試し用）"
+            checked={settings.trial}
+            onChange={(trial) => set({ trial })}
+          />
         </fieldset>
 
         {!wide && start}
@@ -260,25 +261,48 @@ export function Setup({ channel, settings, onChange, onStart, onHome }: Props) {
   )
 }
 
+type CheckSettingProps = {
+  label: string
+  help?: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+}
+
+/** オン・オフの設定。help があれば「？」で説明を出す */
+function CheckSetting({ label, help, checked, onChange }: CheckSettingProps) {
+  return (
+    <div className="setting-row">
+      <label>
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={(event) => onChange(event.target.checked)}
+        />
+        {label}
+      </label>
+      {help && <Help about={label} text={help} />}
+    </div>
+  )
+}
+
 type WordSettingProps = {
   label: string
+  help: string
   placeholder: string
   filter: WordFilter
   onChange: (filter: WordFilter) => void
 }
 
 /** 言葉による絞り込みのオン・オフと、言葉の入力欄 */
-function WordSetting({ label, placeholder, filter, onChange }: WordSettingProps) {
+function WordSetting({ label, help, placeholder, filter, onChange }: WordSettingProps) {
   return (
     <>
-      <label className="setting-row">
-        <input
-          type="checkbox"
-          checked={filter.on}
-          onChange={(event) => onChange({ ...filter, on: event.target.checked })}
-        />
-        {label}
-      </label>
+      <CheckSetting
+        label={label}
+        help={help}
+        checked={filter.on}
+        onChange={(on) => onChange({ ...filter, on })}
+      />
       {filter.on && (
         <div className="setting-words">
           <input
