@@ -188,6 +188,17 @@ describe('出題', () => {
     expect([...positions].sort()).toEqual([0, 1, 2, 3, 4])
   })
 
+  test('選んだ動画を投稿の古い順・新しい順に出題する', () => {
+    for (let i = 0; i < 50; i++) {
+      const days = (order: Settings['order']) =>
+        pickQuestions(many(100), { ...DEFAULT_SETTINGS, count: 20, order })!.map((v) => Number(v.id))
+      const [oldest, newest] = [days('oldest'), days('newest')]
+      expect(new Set(oldest).size).toBe(20)
+      expect(oldest).toEqual(oldest.toSorted((a, b) => b - a))
+      expect(newest).toEqual(newest.toSorted((a, b) => a - b))
+    }
+  })
+
   test.each([
     ['recent', 0.75],
     ['even', 0.5],
@@ -364,6 +375,7 @@ describe('共有リンクの出題設定', () => {
       count: 'all',
       types: ['video', 'live'],
       bias: 'old',
+      order: 'newest',
       includeFirst: true,
       excludeDated: true,
       showBrackets: true,
@@ -374,7 +386,7 @@ describe('共有リンクの出題設定', () => {
       faceSpace: true,
       trial: true,
     }
-    expect(settingsQuery(settings)).toMatch(/^&s=..$/)
+    expect(settingsQuery(settings)).toMatch(/^&s=...$/)
     expect(roundTrip(settings)).toEqual({
       ...settings,
       excludeWord: { on: false, word: '' },
@@ -382,6 +394,15 @@ describe('共有リンクの出題設定', () => {
       commentSpace: false,
       faceSpace: false,
       trial: false,
+    })
+  })
+
+  test('順番の設定がない2文字のリンクも使える', () => {
+    const code = settingsQuery({ ...DEFAULT_SETTINGS, count: 20, popular: true }).slice(1, -1)
+    expect(settingsFromQuery(new URLSearchParams(code))).toEqual({
+      ...DEFAULT_SETTINGS,
+      count: 20,
+      popular: true,
     })
   })
 

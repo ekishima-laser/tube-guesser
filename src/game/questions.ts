@@ -145,7 +145,11 @@ export function pickQuestions(
     const index = pool.findIndex((p) => (rest -= p.weight) < 0)
     picked.push(...pool.splice(index, 1).map((p) => p.video))
   }
-  return shuffle(picked, random)
+  if (settings.order === 'random') return shuffle(picked, random)
+  // 投稿日時が同じ動画も②リストと同じ並びになるよう、候補の並びを使う
+  const chosen = new Set(picked)
+  const newest = candidates.filter((v) => chosen.has(v))
+  return settings.order === 'newest' ? newest : newest.reverse()
 }
 
 function shuffle<T>(items: T[], random: () => number): T[] {

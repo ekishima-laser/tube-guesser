@@ -2,6 +2,9 @@ import type { VideoType } from '../../shared/types.ts'
 
 export type Bias = 'even' | 'recent' | 'old'
 
+/** 出題する順番。oldest は投稿の古い順、newest は新しい順 */
+export type Order = 'random' | 'oldest' | 'newest'
+
 /** 出題数。all は出題できる動画すべて */
 export type QuestionCount = 5 | 10 | 20 | 'all'
 
@@ -9,6 +12,7 @@ export type Settings = {
   count: QuestionCount
   types: VideoType[]
   bias: Bias
+  order: Order
   includeFirst: boolean
   excludeDated: boolean
   showBrackets: boolean
@@ -42,6 +46,7 @@ export const DEFAULT_SETTINGS: Settings = {
   count: 5,
   types: ['video', 'short', 'live'],
   bias: 'even',
+  order: 'random',
   includeFirst: false,
   excludeDated: false,
   showBrackets: false,
@@ -56,6 +61,7 @@ export const DEFAULT_SETTINGS: Settings = {
 const KEY = 'settings'
 const COUNTS: QuestionCount[] = [5, 10, 20, 'all']
 const BIASES: Bias[] = ['even', 'recent', 'old']
+const ORDERS: Order[] = ['random', 'oldest', 'newest']
 const TYPES: VideoType[] = ['video', 'short', 'live']
 
 /** 保存した設定。項目ごとに確かめ、読めない項目は初期値にする */
@@ -69,6 +75,7 @@ export function loadSettings(): Settings {
         ? TYPES.filter((t) => saved.types!.includes(t))
         : d.types,
       bias: BIASES.includes(saved.bias!) ? saved.bias! : d.bias,
+      order: ORDERS.includes(saved.order!) ? saved.order! : d.order,
       includeFirst: typeof saved.includeFirst === 'boolean' ? saved.includeFirst : d.includeFirst,
       excludeDated: typeof saved.excludeDated === 'boolean' ? saved.excludeDated : d.excludeDated,
       showBrackets: typeof saved.showBrackets === 'boolean' ? saved.showBrackets : d.showBrackets,
@@ -94,7 +101,7 @@ export function saveSettings(settings: Settings) {
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
 
-/** 共有リンクの s に入れる値。言葉以外の出題設定をビットに詰め、2文字にする */
+/** 共有リンクの s に入れる値。言葉以外の出題設定をビットに詰め、3文字にする */
 function packSettings(settings: Settings): string {
   const types = TYPES.reduce((bits, t, i) => bits | (settings.types.includes(t) ? 1 << i : 0), 0)
   const bits =
@@ -104,21 +111,25 @@ function packSettings(settings: Settings): string {
     (Number(settings.includeFirst) << 7) |
     (Number(settings.excludeDated) << 8) |
     (Number(settings.showBrackets) << 9) |
-    (Number(settings.popular) << 10)
-  return B64[bits & 63] + B64[bits >> 6]
+    (Number(settings.popular) << 10) |
+    (ORDERS.indexOf(settings.order) << 11)
+  return B64[bits & 63] + B64[(bits >> 6) & 63] + B64[bits >> 12]
 }
 
 function unpackSettings(code: string): Partial<Settings> | null {
-  if (code.length !== 2) return null
-  const [low, high] = [B64.indexOf(code[0]), B64.indexOf(code[1])]
-  if (low < 0 || high < 0) return null
-  const bits = low | (high << 6)
+  // 2文字のリンクは順番の設定がない頃のもので、順番はランダムになる
+  if (code.length !== 2 && code.length !== 3) return null
+  const digits = [...code].map((c) => B64.indexOf(c))
+  if (digits.includes(-1)) return null
+  const bits = digits.reduce((sum, digit, i) => sum | (digit << (i * 6)), 0)
   const bias = BIASES[(bits >> 5) & 3]
-  if (!bias) return null
+  const order = ORDERS[(bits >> 11) & 3]
+  if (!bias || !order) return null
   return {
     count: COUNTS[bits & 3],
     types: TYPES.filter((_, i) => bits & (1 << (i + 2))),
     bias,
+    order,
     includeFirst: Boolean(bits & (1 << 7)),
     excludeDated: Boolean(bits & (1 << 8)),
     showBrackets: Boolean(bits & (1 << 9)),

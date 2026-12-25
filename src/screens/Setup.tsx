@@ -13,6 +13,7 @@ import {
   COUNTS,
   EXCLUDE_DATED,
   INCLUDE_FIRST,
+  ORDERS,
   POPULAR,
   SHOW_BRACKETS,
   TYPES,
@@ -156,6 +157,21 @@ export function Setup({ channel, settings, onChange, onStart, onHome }: Props) {
                 name="bias"
                 checked={settings.bias === bias}
                 onChange={() => set({ bias })}
+              />
+              {label}
+            </label>
+          ))}
+        </fieldset>
+
+        <fieldset className="setting-group">
+          <legend>出題の順番</legend>
+          {ORDERS.map(([order, label]) => (
+            <label key={order} className="setting-row">
+              <input
+                type="radio"
+                name="order"
+                checked={settings.order === order}
+                onChange={() => set({ order })}
               />
               {label}
             </label>

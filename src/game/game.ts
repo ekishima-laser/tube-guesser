@@ -17,6 +17,8 @@ export type Game = {
   questions: Video[]
   /** タイトルの「【」「】」をはじめから見せる */
   showBrackets: boolean
+  /** 投稿順に出題する */
+  ordered: boolean
   /** ゲーム画面にコメントを表示するスペースを空ける */
   commentSpace: boolean
   /** ゲーム画面に配信者を表示するスペースを空ける */
@@ -41,6 +43,7 @@ export function createGame(videos: Video[], settings: Settings): Game | null {
     list: listVideos(videos, settings),
     questions,
     showBrackets: settings.showBrackets,
+    ordered: settings.order !== 'random',
     commentSpace: settings.commentSpace,
     faceSpace: settings.faceSpace,
   }

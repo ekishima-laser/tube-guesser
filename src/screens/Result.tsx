@@ -8,6 +8,7 @@ import {
   COUNTS,
   EXCLUDE_DATED,
   INCLUDE_FIRST,
+  ORDERS,
   POPULAR,
   SHOW_BRACKETS,
   TYPES,
@@ -187,6 +188,7 @@ function AppliedSettings({ settings, questionCount }: AppliedSettingsProps) {
       .map(([, l]) => l)
       .join('・'),
     `出題の偏り: ${label(BIASES, settings.bias)}`,
+    `出題の順番: ${label(ORDERS, settings.order)}`,
     settings.showBrackets && SHOW_BRACKETS,
     excluded && `${excluded}を含む動画を出題しない`,
     included && `${included}を含む動画を出題する`,

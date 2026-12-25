@@ -105,7 +105,8 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
     setPickedId(null)
     setReveal(initialReveal(splitTitle(questions[index + 1].title), game.showBrackets))
     setLoading(true)
-    scrollList(0)
+    // 投稿順に出題するときは、次の動画を続きから探せるように位置を保つ
+    if (!game.ordered) scrollList(0)
   }
 
   // 答えが出たら、出題動画がリストの一番上に来るまでスクロールする

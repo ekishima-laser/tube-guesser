@@ -1,5 +1,5 @@
 import type { VideoType } from '../../shared/types.ts'
-import type { Bias, QuestionCount } from '../game/settings.ts'
+import type { Bias, Order, QuestionCount } from '../game/settings.ts'
 
 /** 設定画面と結果画面で使う、設定の選択肢の表示名 */
 export const TYPES: [VideoType, string][] = [
@@ -17,6 +17,11 @@ export const BIASES: [Bias, string][] = [
   ['even', '均等'],
   ['recent', '最近の動画が多め'],
   ['old', '古い動画が多め'],
+]
+export const ORDERS: [Order, string][] = [
+  ['random', 'ランダム'],
+  ['oldest', '古い動画から順に'],
+  ['newest', '新しい動画から順に'],
 ]
 export const SHOW_BRACKETS = '動画タイトルの「 【 」と「 】 」をはじめから表示する'
 export const EXCLUDE_DATED = 'タイトルに日付がある動画を出題しない'
