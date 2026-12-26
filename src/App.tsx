@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Channel, Video } from '../shared/types.ts'
 import { createGame, type Answer, type Game } from './game/game.ts'
-import { loadSettings, saveSettings, type Settings } from './game/settings.ts'
+import { loadSettings, saveSettings, settingsFromQuery, type Settings } from './game/settings.ts'
+import { pageParams, pushPath } from './platform.ts'
 import { saveRecent } from './recent.ts'
 import { GameScreen } from './screens/GameScreen.tsx'
 import { Home } from './screens/Home.tsx'
@@ -18,12 +19,20 @@ type Screen =
 
 const homeFromUrl = (): Screen => ({
   name: 'home',
-  query: new URLSearchParams(location.search).get('c') ?? '',
+  query: pageParams().get('c') ?? '',
 })
+
+/** 共有リンクに出題設定があれば、それを保存して使う */
+function settingsOnLoad(): Settings {
+  const shared = settingsFromQuery(pageParams())
+  if (!shared) return loadSettings()
+  saveSettings(shared)
+  return shared
+}
 
 function App() {
   const [screen, setScreen] = useState<Screen>(homeFromUrl)
-  const [settings, setSettings] = useState(loadSettings)
+  const [settings, setSettings] = useState(settingsOnLoad)
 
   const changeSettings = (next: Settings) => {
     setSettings(next)
@@ -55,11 +64,11 @@ function App() {
   }, [screen.name])
 
   const goHome = () => {
-    history.pushState(null, '', '/')
+    pushPath('/')
     setScreen({ name: 'home', query: '' })
   }
   const choose = (channel: Channel) => {
-    history.pushState(null, '', channelPath(channel))
+    pushPath(channelPath(channel))
     saveRecent(channel)
     setScreen({ name: 'setup', channel })
   }
@@ -84,9 +93,7 @@ function App() {
     <Page
       onLogo={goHome}
       wide
-      headerEnd={
-        screen.name === 'home' && <h1 className="tagline">その動画、いつ投稿された？</h1>
-      }
+      faceSpace={screen.name === 'result' && screen.game.faceSpace}
     >
       {screen.name === 'home' && (
         <Home key={screen.query} initialQuery={screen.query} onChoose={choose} />
@@ -104,6 +111,7 @@ function App() {
         <Result
           channel={screen.channel}
           game={screen.game}
+          settings={settings}
           answers={screen.answers}
           onRetry={() => start(screen.channel, screen.videos)}
           onSettings={() => setScreen({ name: 'setup', channel: screen.channel })}

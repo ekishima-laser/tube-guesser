@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { Channel } from '../../shared/types.ts'
 import { fetchChannel } from '../api.ts'
-import { loadRecent } from '../recent.ts'
+import { siteUrl } from '../platform.ts'
+import { loadRecent, removeRecent } from '../recent.ts'
 import { ChannelLabel } from './ChannelLabel.tsx'
-import { SearchIcon } from './icons.tsx'
+import { CloseIcon, SearchIcon } from './icons.tsx'
 
 type Props = { initialQuery: string; onChoose: (channel: Channel) => void }
 
@@ -20,7 +21,7 @@ export function Home({ initialQuery, onChoose }: Props) {
   const [lookup, setLookup] = useState<Lookup>(
     initialQuery ? { state: 'loading' } : { state: 'idle' },
   )
-  const [recent] = useState(loadRecent)
+  const [recent, setRecent] = useState(loadRecent)
 
   useEffect(() => {
     if (!request.query) return
@@ -65,13 +66,13 @@ export function Home({ initialQuery, onChoose }: Props) {
               探す
             </button>
           </div>
-          <p className="hint">動画のURLを貼り付けると、その動画のチャンネルで遊べます。</p>
+          <p className="hint">動画やチャンネルのURLを貼り付けてチャンネルを探します。</p>
           <p className="hint">
-            <a href="/terms" target="_blank">
+            <a href={siteUrl('/terms')} target="_blank">
               利用規約
             </a>
             と
-            <a href="/privacy" target="_blank">
+            <a href={siteUrl('/privacy')} target="_blank">
               プライバシーポリシー
             </a>
             に同意のうえ、ご利用ください。
@@ -105,6 +106,15 @@ export function Home({ initialQuery, onChoose }: Props) {
               <li key={channel.id}>
                 <button type="button" className="link-item" onClick={() => onChoose(channel)}>
                   <ChannelLabel channel={channel} />
+                </button>
+                <button
+                  type="button"
+                  className="quiet remove"
+                  aria-label={`${channel.title}を履歴から削除`}
+                  title="履歴から削除"
+                  onClick={() => setRecent(removeRecent(channel.id))}
+                >
+                  <CloseIcon />
                 </button>
               </li>
             ))}

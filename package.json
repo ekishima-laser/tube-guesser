@@ -5,8 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:api": "wrangler pages dev public --port 8788 --kv CACHE",
+    "dev:dummy": "vite --mode dummy",
+    "dev:api": "wrangler pages dev public --port 8788 --kv CACHE --d1 DB",
     "build": "tsc -b && vite build",
+    "build:plicy": "tsc -b && vite build --mode plicy",
     "lint": "oxlint",
     "test": "vitest run"
   },
@@ -20,6 +22,8 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "marked": "^18.4.1",
+    "marked-footnote": "^1.4.0",
     "oxlint": "^1.97.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.2",

@@ -1,6 +1,7 @@
 import type { Channel } from '../shared/types.ts'
+import { storageKey } from './platform.ts'
 
-const KEY = 'recent-channels'
+const KEY = storageKey('recent-channels')
 const LIMIT = 8
 /** YouTube APIの規約上、30日を超えて保存できない */
 const KEEP_FOR = 30 * 24 * 60 * 60 * 1000
@@ -33,4 +34,11 @@ export function loadRecent(): Channel[] {
 export function saveRecent(channel: Channel) {
   const others = load().filter((e) => e.channel.id !== channel.id)
   store([{ channel, savedAt: Date.now() }, ...others].slice(0, LIMIT))
+}
+
+/** 履歴から1件消し、残りを返す */
+export function removeRecent(channelId: string): Channel[] {
+  const rest = load().filter((e) => e.channel.id !== channelId)
+  store(rest)
+  return rest.map((e) => e.channel)
 }

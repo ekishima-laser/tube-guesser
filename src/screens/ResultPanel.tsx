@@ -1,7 +1,10 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { formatScore } from '../format.ts'
+import { MAX_SCORE } from '../game/score.ts'
 import { thumbnailUrl } from '../thumbnail.ts'
+import { ExternalIcon } from './icons.tsx'
 import { LargeThumbnail } from './Player.tsx'
+import { ScoreBar } from './ScoreBar.tsx'
 import { useCountUp } from './useCountUp.ts'
 
 type ResultPanelProps = {
@@ -17,7 +20,7 @@ type ResultPanelProps = {
 /** 回答後、映像の位置に出す結果 */
 export function ResultPanel(props: ResultPanelProps) {
   const { videoId, score, onDetails, nextId, nextRef, onNext } = props
-  const shownScore = useCountUp(score)
+  const shownScore = useCountUp(score, 2000)
   const panelRef = useRef<HTMLDivElement>(null)
   const scoreRef = useRef<HTMLParagraphElement>(null)
 
@@ -37,14 +40,31 @@ export function ResultPanel(props: ResultPanelProps) {
       <div className="result-body">
         <p className="result-score" ref={scoreRef}>
           <small>獲得点数</small>
-          <span aria-hidden="true">{formatScore(shownScore)}</span>
-          <span className="visually-hidden">{formatScore(score)}点</span>
+          <span className="result-score-value" aria-hidden="true">
+            {formatScore(shownScore)}
+            <small> / {formatScore(MAX_SCORE)}</small>
+          </span>
+          <span className="visually-hidden">
+            {formatScore(score)}点 / {formatScore(MAX_SCORE)}点
+          </span>
         </p>
         <button type="button" className="result-details" onClick={onDetails}>
           詳細を見る
         </button>
       </div>
-      <LargeThumbnail videoId={videoId} className="result-thumb" />
+      <ScoreBar score={shownScore} />
+      <a
+        className="result-thumb"
+        href={`https://www.youtube.com/watch?v=${videoId}`}
+        target="_blank"
+        rel="noreferrer"
+      >
+        <LargeThumbnail videoId={videoId} />
+        <span className="result-thumb-label">
+          <ExternalIcon />
+          YouTubeで見る
+        </span>
+      </a>
       <button type="button" className="primary result-next" ref={nextRef} onClick={onNext}>
         {nextId && (
           <img

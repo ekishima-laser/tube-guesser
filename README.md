@@ -1,14 +1,43 @@
 # つべげっさー
 
-YouTube動画の投稿時期を当てるゲーム。仕様は [docs/spec.md](docs/spec.md) を参照。
+YouTubeチャンネルの動画の投稿時期を当てるゲーム。
+
+出題された動画を、そのチャンネルの動画を投稿順に並べたリストから探して選ぶ。選んだ動画と出題動画の投稿日時が近いほど、また早く答えるほど得点が高い。サムネイルやタイトルの文字を開くと手がかりが増えるが、得点は下がる。
+
+## AIの使用について
+
+コーディングにはAIを使用しています。
+ただし以下の内容に関しては人が作成しています。
+
+- ロゴのデザイン作成（SVG出力後のpngへの変換はAI）
+- ゲームのプレイヤーが読む文章（ひな形やたたき台にAIの作成した文章はありましたが、必ず自分の言葉になるようにしています）
+- UI（コーディングはAIですが、完全に想定通りのものになるように繰り返し直させています）
+- この「AIの使用について」の文章
+
+## 機能
+
+- @ハンドル、チャンネルURL、動画URLでチャンネルを指定
+- 出題数・動画の種類（通常動画・Shorts・ライブ配信）・出題の偏りなどの設定
+- 結果のXへの投稿と、出題設定付きの共有リンク
+- 配信者向けの設定（コメントや配信者を映すスペース、1問だけのお試し）
+
+詳しい仕様は [docs/spec.md](docs/spec.md) を参照。
+
+## 技術構成
+
+React + TypeScript + Vite の画面と、Cloudflare Pages Functions のAPIで動く。動画の情報は YouTube Data API v3 で取得し、Cloudflare KV に、APIの使用量は Cloudflare D1 に保存する。
 
 ## 開発
 
-APIキーは `.dev.vars` に書く（Gitには含めない）。
+Node.js のバージョンは [.node-version](.node-version) を参照。
+
+YouTube Data API v3 のAPIキーを `.dev.vars` に書く（Gitには含めない）。
 
 ```
-YOUTUBE_API_KEY=<YouTube Data API v3 のキー>
+YOUTUBE_API_KEY=<APIキー>
 ```
+
+このキーは、本番用とは別のGoogle Cloudプロジェクトで作る（クォータがプロジェクト単位のため）。
 
 ```powershell
 npm install
@@ -22,54 +51,41 @@ npm run dev       # 画面 http://localhost:5173
 | `npm run lint` | 静的解析 |
 | `npm test` | テスト |
 
-## 公開
+### ダミーのチャンネルでの表示
 
-Cloudflare Pages で公開し、GitHub の `main` へのプッシュで自動的にデプロイする。KVと環境変数は [wrangler.jsonc](wrangler.jsonc) で管理する。
+見本用に、架空のチャンネルで動かせる。APIキーと `dev:api` は不要。
 
-### 初回の準備
+```powershell
+npm run dev:dummy   # http://localhost:5174
+```
 
-1. Cloudflare にログインする。
+入力欄に何を入れても、ダミーのチャンネルが見つかる。情報は [dummy/](dummy/) のファイルで設定し、ページを再読み込みすると反映される。間違いがあるとターミナルに表示される。
 
-   ```powershell
-   npx wrangler login
+- `channel.json`: チャンネルの名前・ハンドル・アイコン
+- `videos.csv`: 動画の一覧
+  - 種類は「動画」「ショート」「ライブ」のどれか。
+  - 再生回数・長さ・サムネイルは省略でき、空欄なら自動で決まる。
+- `images/`: アイコンとサムネイルの画像。サムネイルは16:9で、幅は120pxより大きくする。
+
+### PLiCy版
+
+ゲーム投稿サイト [PLiCy](https://plicy.net/) 向けに、埋め込みプレーヤーのない版をビルドできる。APIは自サイトのものを使うため、先に自サイトを公開しておく。
+
+1. 自サイトのURLを `.env.plicy` に書く（Gitには含めない）。
+
+   ```
+   VITE_SITE_ORIGIN=https://<自サイトのドメイン>
    ```
 
-2. KVを作り、表示された `id` を [wrangler.jsonc](wrangler.jsonc) の `REPLACE_WITH_KV_NAMESPACE_ID` と置き換えて、コミット・プッシュする。
+2. `npm run build:plicy` を実行する。
+3. `dist-plicy` の中身（`index.html` が一番上の階層）をZIPにまとめ、PLiCyに投稿する。
 
-   ```powershell
-   npx wrangler kv namespace create CACHE
-   ```
+## ドキュメント
 
-3. Cloudflare のダッシュボードで「Workers & Pages」→「作成」→「Pages」→「Git に接続」を選び、このリポジトリを接続する。
-   - プロジェクト名: `tube-guesser`
-   - 本番ブランチ: `main`
-   - ビルドコマンド: `npm run build`
-   - ビルド出力ディレクトリ: `dist`
-   - Node.js のバージョンは `.node-version` から読み込まれる。
-4. APIキーをシークレットとして登録する。
+- [docs/spec.md](docs/spec.md): 仕様
+- [docs/operations.md](docs/operations.md): 運用（公開の手順、チャンネルの除外など）
+- [content/](content/): 利用規約などのページの文章
 
-   ```powershell
-   npx wrangler pages secret put YOUTUBE_API_KEY --project-name tube-guesser
-   ```
+## 類似サイトの作成
 
-5. ダッシュボードのデプロイ一覧から、最新のデプロイを「再試行」する（シークレットは次のデプロイから使われる）。
-6. `https://tube-guesser.pages.dev` を開き、チャンネルを検索して遊べることを確かめる。
-
-Google Cloud のコンソールで、APIキーの使えるAPIを「YouTube Data API v3」だけに制限しておく。
-
-### 更新
-
-`main` にプッシュすると、自動でビルド・デプロイされる。
-
-## チャンネルの除外
-
-1. 依頼されたチャンネルの概要欄に「TubeGuesser削除依頼申請中」とあることを確認する。
-2. チャンネルIDを [wrangler.jsonc](wrangler.jsonc) の `BLOCKED_CHANNELS`（カンマ区切り）に追加し、`main` にプッシュする。
-3. 保存データを削除する。
-
-   ```powershell
-   npx wrangler kv key delete --binding CACHE --remote "channel:<チャンネルID>"
-   npx wrangler kv key delete --binding CACHE --remote "handle:<小文字にした@ハンドル>"
-   ```
-
-各拠点にキャッシュされた応答は、最長1時間で消える。
+同じ仕組みのゲームは、許可や連絡なしに作れる。ただし「つべげっさー」の名前は使えない。詳しくは [類似サイトの作成について](content/similar-sites.md) を参照。

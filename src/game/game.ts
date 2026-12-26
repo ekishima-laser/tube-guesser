@@ -15,6 +15,14 @@ export type Game = {
   /** ②リスト。新しい順 */
   list: Video[]
   questions: Video[]
+  /** タイトルの「【」「】」をはじめから見せる */
+  showBrackets: boolean
+  /** 投稿順に出題する */
+  ordered: boolean
+  /** ゲーム画面にコメントを表示するスペースを空ける */
+  commentSpace: boolean
+  /** ゲーム画面に配信者を表示するスペースを空ける */
+  faceSpace: boolean
 }
 
 export type Answer = {
@@ -31,7 +39,14 @@ export type Answer = {
 export function createGame(videos: Video[], settings: Settings): Game | null {
   const questions = pickQuestions(videos, settings)
   if (!questions) return null
-  return { list: listVideos(videos, settings), questions }
+  return {
+    list: listVideos(videos, settings),
+    questions,
+    showBrackets: settings.showBrackets,
+    ordered: settings.order !== 'random',
+    commentSpace: settings.commentSpace,
+    faceSpace: settings.faceSpace,
+  }
 }
 
 type AnswerInput = {
@@ -53,7 +68,7 @@ export function answerOf(input: AnswerInput): Answer {
     breakdown: scoreBreakdown({
       timeLoss: timeLoss(seconds, listLength),
       missLoss: missLoss(missRatio(question, picked, now)),
-      ...revealLosses(reveal, titleLength),
+      ...revealLosses(reveal),
     }),
     reveal,
     titleLength,

@@ -1,18 +1,26 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Video } from '../../shared/types.ts'
-import { formatSeconds } from '../format.ts'
+import { formatSeconds, formatViews } from '../format.ts'
 import { answerOf, type Answer, type Game } from '../game/game.ts'
 import {
   initialReveal,
-  MEDIA_LOSS,
-  nextTitle,
+  LAST_MEDIA,
+  nextMediaLoss,
+  openedCount,
+  PLAYER,
+  revealAt,
   revealLosses,
+  revealNext,
   splitTitle,
+  THUMBNAIL,
+  type Media,
 } from '../game/reveal.ts'
+import { assetUrl, PLICY } from '../platform.ts'
 import { animateScroll } from '../scroll.ts'
 import { ConfirmDialog, QuitDialog } from './Dialogs.tsx'
+import { Duration } from './Duration.tsx'
 import { Page } from './Page.tsx'
-import { LargeThumbnail, Player } from './Player.tsx'
+import { LargeThumbnail, MosaicThumbnail, Player } from './Player.tsx'
 import { LiveStats, QuestionSkeleton, QuestionTitle, Stats } from './QuestionText.tsx'
 import { ResultPanel } from './ResultPanel.tsx'
 import { ScoreTable } from './ScoreTable.tsx'
@@ -43,7 +51,9 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
     setQuitTo(() => leave)
   }
   const [pickedId, setPickedId] = useState<string | null>(null)
-  const [reveal, setReveal] = useState(() => initialReveal(splitTitle(questions[0].title).length))
+  const [reveal, setReveal] = useState(() =>
+    initialReveal(splitTitle(questions[0].title), game.showBrackets),
+  )
   const listRef = useRef<HTMLOListElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
   const detailsRef = useRef<HTMLDetailsElement>(null)
@@ -68,7 +78,8 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
   const answer: Answer | undefined = answers[index]
   const isLast = index === questions.length - 1
   const titleChars = useMemo(() => splitTitle(question.title), [question.title])
-  const revealLoss = revealLosses(reveal, titleChars.length)
+  const views = question.details ? formatViews(question.details.viewCount) : undefined
+  const revealLoss = revealLosses(reveal)
 
   const select = useCallback((video: Video) => setPending(video), [])
 
@@ -94,9 +105,10 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
     }
     setIndex(index + 1)
     setPickedId(null)
-    setReveal(initialReveal(splitTitle(questions[index + 1].title).length))
+    setReveal(initialReveal(splitTitle(questions[index + 1].title), game.showBrackets))
     setLoading(true)
-    scrollList(0)
+    // 投稿順に出題するときは、次の動画を続きから探せるように位置を保つ
+    if (!game.ordered) scrollList(0)
   }
 
   // 答えが出たら、出題動画がリストの一番上に来るまでスクロールする
@@ -141,7 +153,7 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
   )
 
   return (
-    <Page game onLogo={() => askQuit(onHome)} headerEnd={headerEnd}>
+    <Page game faceSpace={game.faceSpace} onLogo={() => askQuit(onHome)} headerEnd={headerEnd}>
       <div className="game">
         <section className="question" aria-label="出題動画">
           {loading ? (
@@ -164,23 +176,32 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
               nextRef={nextRef}
               onNext={next}
             />
-          ) : reveal.media === 2 ? (
+          ) : !PLICY && reveal.media === PLAYER ? (
             <Player key={question.id} videoId={question.id} />
           ) : (
             <div className="player">
-              {reveal.media === 1 ? (
+              {reveal.media === THUMBNAIL ? (
                 <LargeThumbnail key={question.id} videoId={question.id} />
+              ) : reveal.media > 0 ? (
+                <MosaicThumbnail key={question.id} videoId={question.id} />
               ) : (
-                <img src="/hidden-thumbnail.svg" alt="" />
+                <img src={assetUrl('hidden-thumbnail.svg')} alt="" />
               )}
-              <button
-                type="button"
-                className="reveal-media"
-                onClick={() => setReveal({ ...reveal, media: reveal.media === 0 ? 1 : 2 })}
-              >
-                {reveal.media === 0 ? 'サムネイルを見る' : '動画を見る'}
-                <small>−{MEDIA_LOSS}点</small>
-              </button>
+              <Duration video={question} />
+              {reveal.media < LAST_MEDIA && (
+                <button
+                  type="button"
+                  className="reveal-media"
+                  onClick={() => setReveal({ ...reveal, media: (reveal.media + 1) as Media })}
+                >
+                  {reveal.media === 0
+                    ? 'サムネイルを見る'
+                    : reveal.media < THUMBNAIL
+                      ? 'モザイクを外す'
+                      : '動画を見る'}
+                  <small>−{nextMediaLoss(reveal.media)}点</small>
+                </button>
+              )}
             </div>
           )}
           {loading ? (
@@ -190,16 +211,21 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
             <div className="question-text">
               <QuestionTitle
                 chars={titleChars}
-                shown={answered ? titleChars.length : reveal.title}
-                onReveal={(step) =>
-                  setReveal({ ...reveal, title: nextTitle(reveal.title, titleChars.length, step) })
-                }
+                shown={answered ? titleChars.map(() => true) : reveal.title}
+                opened={openedCount(reveal)}
+                onRevealNext={(step) => setReveal({ ...reveal, title: revealNext(reveal.title, step) })}
+                onRevealAt={(i) => setReveal({ ...reveal, title: revealAt(reveal.title, i) })}
               />
               {answer ? (
-                <Stats time={formatSeconds(answer.seconds)} score={answer.breakdown.score} />
+                <Stats
+                  views={views}
+                  time={formatSeconds(answer.seconds)}
+                  score={answer.breakdown.score}
+                />
               ) : (
                 <LiveStats
                   key={index}
+                  views={views}
                   startedAt={startedAt}
                   listLength={list.length}
                   revealLoss={revealLoss}
@@ -216,6 +242,8 @@ export function GameScreen({ game, onHome, onQuit, onFinish }: Props) {
         </section>
 
         <section className="list" aria-label="投稿された動画">
+          {/* 配信ソフトでコメントを重ねるための空きスペース */}
+          {game.commentSpace && <div className="comment-space" aria-hidden="true" />}
           <VideoList
             videos={list}
             listRef={listRef}

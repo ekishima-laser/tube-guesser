@@ -10,8 +10,16 @@
       "id": "REPLACE_WITH_KV_NAMESPACE_ID"
     }
   ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tube-guesser",
+      // `npx wrangler d1 create tube-guesser` で表示された database_id に置き換える
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID"
+    }
+  ],
   "vars": {
-    // 遊べなくするチャンネルのID（カンマ区切り）。README の「チャンネルの除外」を参照
+    // 遊べなくするチャンネルのID（カンマ区切り）。docs/operations.md の「チャンネルの除外」を参照
     "BLOCKED_CHANNELS": ""
   }
 }

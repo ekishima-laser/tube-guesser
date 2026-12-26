@@ -120,6 +120,9 @@ button:disabled {
 
 /* ヘッダーとフッターはゲーム画面と同じ幅、本文は読みやすい幅にする */
 .page {
+  /* ゲーム画面の②リストの幅と列の間隔。フッターのスペースの計算にも使う */
+  --list-width: 420px;
+  --game-gap: 1.5rem;
   display: flex;
   flex-direction: column;
   width: min(100%, 1400px);
@@ -128,11 +131,21 @@ button:disabled {
   padding: 0 1.5rem;
 }
 
+/* ヘッダーとフッターは、スクロールしても画面の上下に固定する */
+html {
+  scroll-padding-top: var(--header-height, 0px);
+  scroll-padding-bottom: var(--footer-height, 0px);
+}
+
 .site-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 1rem;
   padding: 0.25rem 0;
+  background: var(--bg);
 }
 
 .site-header .quiet {
@@ -149,10 +162,10 @@ button:disabled {
   white-space: nowrap;
   align-items: center;
   min-height: 44px;
-  color: var(--accent);
-  font-size: 1.25rem;
-  font-weight: bold;
-  text-decoration: none;
+}
+
+.logo img {
+  background: none;
 }
 
 .page-wide main {
@@ -205,6 +218,10 @@ main h2 {
 }
 
 .site-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: var(--bg);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -223,6 +240,7 @@ main h2 {
 
 .site-footer nav a {
   padding: 0.5rem 0;
+  white-space: nowrap;
 }
 
 .legal {
@@ -250,9 +268,44 @@ main h2 {
   margin-top: 0.75rem;
 }
 
-.legal .date {
+/* 最後の段落は制定日などなので、薄く表示する */
+.legal > p:last-of-type {
   margin-top: 2rem;
   color: var(--muted);
+}
+
+.legal .box {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+.legal .box > * + * {
+  margin-top: 0.5rem;
+}
+
+.legal .box-title {
+  font-weight: bold;
+  color: var(--accent);
+}
+
+.legal .footnotes {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid color-mix(in srgb, var(--muted) 40%, transparent);
+  font-size: 0.875rem;
+}
+
+.legal .footnotes ol {
+  padding-left: 1.25rem;
+  list-style: decimal;
+}
+
+/* 脚注へ飛んだとき、固定ヘッダーに隠れないようにする */
+.legal [id^='footnote'] {
+  scroll-margin-top: 5rem;
 }
 
 .notice.error {
@@ -301,14 +354,6 @@ main h2 {
 .home {
   width: min(100%, 720px);
   margin: 0 auto;
-}
-
-/* トップだけ、ヘッダーのロゴの横に出す */
-.tagline {
-  color: var(--ink);
-  font-size: 1.125rem;
-  font-weight: bold;
-  line-height: 1.3;
 }
 
 .search-row {
@@ -409,8 +454,32 @@ main h2 {
   border-width: 3px;
 }
 
+.recent li {
+  display: flex;
+  align-items: center;
+}
+
 .recent .link-item {
+  flex: 1;
+  min-width: 0;
   padding-block: 0.5rem;
+}
+
+/* 行の右端の削除ボタン。行を押して遊ぶことと区別するため、矢印は出さない */
+.recent .link-item::after {
+  content: none;
+}
+
+.recent .remove {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+}
+
+.recent .remove:hover {
+  color: var(--ink);
 }
 
 /* 設定 */
@@ -424,12 +493,20 @@ fieldset {
 
 /* 設定の項目は、結果画面のリンクと同じく一覧の形で並べる */
 .setting-group {
-  margin-bottom: 1.5rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+}
+
+.setting-group:not(:last-of-type) {
   border-bottom: 1px solid var(--line);
 }
 
 .setting-group legend {
-  margin-bottom: 0.5rem;
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 0.25rem;
   padding: 0;
   color: var(--muted);
   font-size: 0.875rem;
@@ -437,31 +514,134 @@ fieldset {
 }
 
 .setting-row {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  min-height: 48px;
-  padding: 0 0.5rem;
-  border-top: 1px solid var(--line);
+}
+
+.setting-row label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 40px;
   cursor: pointer;
 }
 
-.setting-row:hover {
-  background: var(--surface);
+/* 押しやすいよう、見た目の丸より広い範囲で受け付ける */
+.help button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
 }
 
-.setting-row small {
-  margin-left: auto;
+.setting-group legend .help button {
+  margin: -10px 0;
+}
+
+.help button > span {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: bold;
+  line-height: 1;
+}
+
+.help button:is(:hover, [aria-expanded='true']) {
+  color: var(--accent);
+}
+
+/* 画面からはみ出さないよう、アイコンではなく行の左端に合わせる */
+.help-text {
+  position: absolute;
+  z-index: 3;
+  bottom: 100%;
+  left: 0;
+  max-width: min(100%, 28rem);
+}
+
+.help-text > span {
+  display: block;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 0.875rem;
+  font-weight: normal;
+  line-height: 1.5;
+  /* 文中の改行をそのまま表示する */
+  white-space: pre-line;
+}
+
+/* 選択肢が短い設定は、項目どうしで縦の位置をそろえて横に並べる。広ければ4列、狭ければ3列か2列 */
+.setting-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(6.5rem, 22%), 1fr));
+  gap: 0 0.5rem;
+}
+
+.setting-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 40px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+fieldset:disabled .setting-option {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.setting-note {
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.setting-option small {
+  display: block;
+  line-height: 1.2;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
-.setting-row input {
+.setting-row input,
+.setting-option input {
   flex: none;
   width: 18px;
   height: 18px;
   margin: 0;
   accent-color: var(--accent);
+}
+
+.setting-words {
+  /* 左はチェックボックスの幅と間隔の分 */
+  padding: 0.25rem 0 0.5rem calc(18px + 0.5rem);
+}
+
+.setting-words input {
+  width: 100%;
+  height: 40px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.setting-words input:focus {
+  border-color: var(--accent);
+  outline: none;
 }
 
 .side-links {
@@ -471,6 +651,10 @@ fieldset {
 .start {
   display: grid;
   gap: 0.75rem;
+}
+
+.split-side .start {
+  margin-top: 1.5rem;
 }
 
 /* ゲーム */
@@ -494,8 +678,8 @@ fieldset {
 .game {
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
-  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, var(--list-width));
+  gap: var(--game-gap);
   min-height: 0;
 }
 
@@ -549,6 +733,14 @@ fieldset {
   object-fit: cover;
 }
 
+/* 小さく描いた画像を引き伸ばし、マスの境目をくっきり見せる */
+.player .mosaic {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
 a.player > span {
   position: absolute;
   inset: auto 0 0;
@@ -563,6 +755,20 @@ a.player > span {
   line-height: 1.4;
   text-wrap: wrap;
   overflow-wrap: anywhere;
+}
+
+/* 配信者がいるためのスペース。フッターは、ゲーム画面・結果画面とも出題動画の列の幅の30%に合わせる */
+.with-face-space .question-text {
+  padding-left: 30%;
+}
+
+/* 枠があるので、外側を空ける */
+.with-face-space .score-details {
+  margin-left: 30%;
+}
+
+.with-face-space .site-footer {
+  padding-left: calc((100% - var(--list-width) - var(--game-gap)) * 0.3);
 }
 
 .title-reveal {
@@ -581,11 +787,49 @@ a.player > span {
   white-space: nowrap;
 }
 
-.title-rest {
-  color: var(--muted);
-  white-space: nowrap;
-  font-size: 0.875rem;
-  font-weight: normal;
+.title-panel {
+  display: inline-block;
+  width: 0.9em;
+  height: 1.1em;
+  margin: 0 0.05em;
+  padding: 0;
+  min-height: 0;
+  vertical-align: -0.15em;
+  border: none;
+  border-radius: 4px;
+  /* 光の帯を右から左へ通して、押せる札であることを示す */
+  background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.5) 50%, transparent 65%)
+    color-mix(in srgb, var(--accent) 75%, var(--surface));
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  /* 下端に厚みをつけて、浮き出たボタンに見せる */
+  box-shadow: inset 0 -0.14em 0 rgb(0 0 0 / 0.25);
+  cursor: pointer;
+  transition:
+    translate 0.1s,
+    filter 0.1s,
+    box-shadow 0.1s;
+  animation: panel-shine 0.8s ease-out calc(0.3s + var(--i) * 30ms) both;
+}
+
+.title-panel:hover,
+.title-panel:focus-visible {
+  translate: 0 -0.06em;
+  filter: brightness(1.15);
+}
+
+.title-panel:active {
+  translate: 0 0.06em;
+  box-shadow: inset 0 -0.04em 0 rgb(0 0 0 / 0.25);
+}
+
+@keyframes panel-shine {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
 }
 
 .reveal-media {
@@ -603,16 +847,24 @@ a.player > span {
   font-weight: bold;
 }
 
+/* 経過秒数と得点を1行ずつ右寄せで並べる */
 .stats {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 1.25rem;
+  flex-direction: column;
+  align-items: flex-end;
   color: var(--muted);
   font-size: 1.125rem;
   font-variant-numeric: tabular-nums;
 }
 
-.stats > :last-child {
+/* 再生回数は経過秒数の行の左端に置く */
+.stats-time {
+  display: flex;
+  align-self: stretch;
+  gap: 1rem;
+}
+
+.stats-time > :last-child {
   margin-left: auto;
 }
 
@@ -678,32 +930,40 @@ a.player > span {
   animation: fade-in 0.4s ease-out both;
 }
 
-/* 暗くなる → 中央で点数が数え上がって弾む → 点数が上へ動く → ボタンと下の四角が出る */
+/*
+ * 暗くなる → 中央で大きな点数が数え上がって弾み、シークバーが伸びる
+ * → 点数が縮みながら上へ動く → ボタンと下の四角が出る
+ */
 .result-score {
   animation:
     fade-in 0.35s 0.05s ease-out both,
-    score-up 0.45s 1.15s cubic-bezier(0.3, 0, 0.2, 1) both;
+    score-up 0.45s 2.55s cubic-bezier(0.3, 0, 0.2, 1) both;
 }
 
-.result-score > span[aria-hidden] {
-  animation: pop 0.35s 0.8s ease-out;
+.result-score-value {
+  animation: pop 0.35s 2s ease-out;
+}
+
+.result .score-bar {
+  animation: fade-in 0.4s ease-out both;
 }
 
 .result-details {
-  animation: rise-in 0.4s 1.55s ease-out both;
+  animation: rise-in 0.4s 2.95s ease-out both;
 }
 
 .player .result-thumb {
-  animation: rise-in 0.45s 1.6s ease-out both;
+  animation: rise-in 0.45s 3s ease-out both;
 }
 
 .result-next {
-  animation: rise-in 0.45s 1.7s ease-out both;
+  animation: rise-in 0.45s 3.1s ease-out both;
 }
 
 @keyframes score-up {
   from {
     translate: 0 var(--from-y, 0);
+    scale: 1.8;
   }
 }
 
@@ -731,11 +991,34 @@ a.player > span {
   line-height: 1.1;
 }
 
-.result-score small {
+.result-score > small {
   margin-bottom: 0.15em;
   color: #fff;
   font-size: max(0.4em, 0.8125rem);
   letter-spacing: 0.1em;
+}
+
+.result-score-value small {
+  color: rgb(255 255 255 / 0.9);
+  font-size: 0.45em;
+}
+
+/* 回答後のシークバーは、動画のシークバーの位置に置き、実物より太くする */
+.result .score-bar {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  left: 0.75rem;
+  z-index: 1;
+  --bar-height: 8px;
+  --thumb-size: 20px;
+  --bar-color: #5fd0c0;
+  --track-color: rgb(255 255 255 / 0.3);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.6);
+}
+
+.result .score-bar-thumb {
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.6);
 }
 
 .result-details {
@@ -821,11 +1104,11 @@ a.player > span {
   font-weight: bold;
 }
 
-/* 左下に出題動画、右下に次の問題。表示領域の幅の40% */
+/* シークバーの上の左に出題動画、右に次の問題。表示領域の幅の40% */
 .player .result-thumb,
 .result-next {
   position: absolute;
-  bottom: 0.75rem;
+  bottom: 2rem;
   z-index: 1;
   width: 40%;
   height: auto;
@@ -836,6 +1119,31 @@ a.player > span {
 
 .player .result-thumb {
   left: 0.75rem;
+  overflow: hidden;
+  background: #000;
+}
+
+/* マウスを重ねるか選んだときに、暗くして文字を出す */
+.result-thumb-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 0.375rem;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  font-size: min(1.125rem, 6cqh);
+  font-weight: bold;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 0.8);
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.result-thumb:hover .result-thumb-label,
+.result-thumb:focus-visible .result-thumb-label {
+  opacity: 1;
 }
 
 .result-next {
@@ -866,6 +1174,13 @@ a.player > span {
   display: flex;
   flex-direction: column;
   min-height: 0;
+}
+
+.comment-space {
+  flex: 0 0 25%;
+  margin-bottom: 0.5rem;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
 }
 
 .list-bar {
@@ -979,7 +1294,8 @@ a.player > span {
   font-size: 0.8125rem;
 }
 
-.row-date b {
+.row-date b,
+.row-views {
   margin-left: 0.5rem;
 }
 
@@ -1054,7 +1370,7 @@ a.player > span {
 
 .split-side {
   position: sticky;
-  top: 1rem;
+  top: calc(var(--header-height, 0px) + 1rem);
   align-self: start;
 }
 
@@ -1099,6 +1415,24 @@ a.player > span {
   margin-top: 0;
 }
 
+.applied-settings {
+  margin-bottom: 1.5rem;
+}
+
+.applied-settings ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+}
+
+.applied-settings li {
+  padding: 0.125rem 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+}
+
 /* 結果画面: 合計点が数え上がって弾む → 共有などのリンクが出る。各問の結果は上から順に出す */
 .result-page .total strong {
   display: inline-block;
@@ -1115,6 +1449,17 @@ a.player > span {
 
 .result-page .breakdown > li {
   animation: rise-in 0.4s calc(0.15s + var(--delay, 0s)) ease-out both;
+}
+
+/* 各問のシークバーは、行が出てから伸ばす */
+.result-page .breakdown .score-bar {
+  animation: grow-bar 0.8s calc(0.4s + var(--delay, 0s)) cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+
+@keyframes grow-bar {
+  from {
+    --ratio: 0;
+  }
 }
 
 .total {
@@ -1203,8 +1548,16 @@ a.player > span {
   flex: 1;
 }
 
-.breakdown summary strong {
+/* 得点の下に、その問題のシークバーを置く */
+.breakdown .row-score {
+  display: grid;
   flex: none;
+  gap: 0.375rem;
+  width: 5.5rem;
+  text-align: right;
+}
+
+.breakdown summary strong {
   font-variant-numeric: tabular-nums;
 }
 
@@ -1220,7 +1573,33 @@ a.player > span {
   transform: rotate(90deg);
 }
 
+/* サムネイルの左下に重ねる動画の長さ */
+.duration {
+  position: absolute;
+  bottom: 0.375rem;
+  left: 0.375rem;
+  padding: 0.0625rem 0.3125rem;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.75);
+  color: #fff;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.row-thumb {
+  position: relative;
+  flex: none;
+}
+
+.row-thumb .duration {
+  bottom: 0.25rem;
+  left: 0.25rem;
+  font-size: 0.75rem;
+}
+
 .breakdown img {
+  display: block;
   flex: none;
   width: 112px;
   aspect-ratio: 16 / 9;
@@ -1247,6 +1626,40 @@ a.player > span {
   height: 18px;
 }
 
+/* 満点のうち何割取れたかを、動画のシークバーの形で示す */
+@property --ratio {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+.score-bar {
+  position: relative;
+  display: block;
+  height: var(--bar-height, 4px);
+  border-radius: calc(var(--bar-height, 4px) / 2);
+  background: var(--track-color, var(--line));
+}
+
+.score-bar-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--ratio) * 100%);
+  border-radius: inherit;
+  background: var(--bar-color, var(--accent));
+}
+
+.score-bar-thumb {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--ratio) * 100%);
+  width: var(--thumb-size, 10px);
+  height: var(--thumb-size, 10px);
+  border-radius: 50%;
+  background: var(--bar-color, var(--accent));
+  translate: -50% -50%;
+}
+
 /* 共通のアニメーション */
 
 @keyframes fade-in {
@@ -1269,6 +1682,14 @@ a.player > span {
 }
 
 /* 動きを減らす設定の端末では、アニメーションを止める。読み込み中の回転だけはゆっくり続ける */
+/* コメントを表示するスペースを空ける設定では、適用中の設定の右にスペースを空け、各問の結果をその下から始める。狭い画面では空けない */
+@media (min-width: 761px) {
+  .with-comment-space .applied-settings {
+    min-height: 25dvh;
+    padding-right: 50%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
@@ -1295,6 +1716,11 @@ a.player > span {
     display: none;
   }
 
+  /* 出題動画の列が画面の幅いっぱいになる */
+  .with-face-space .site-footer {
+    padding-left: 30%;
+  }
+
   .game {
     grid-template-rows: auto minmax(0, 1fr);
     grid-template-columns: minmax(0, 1fr);
@@ -1315,11 +1741,7 @@ a.player > span {
   }
 
   .question-text h1 {
-    display: -webkit-box;
-    overflow: hidden;
     font-size: 1.125rem;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
   }
 
   .month-nav {
@@ -1342,14 +1764,19 @@ a.player > span {
   }
 
   .stats {
-    gap: 0 1rem;
     font-size: 1rem;
   }
 
   /* 結果の項目を2列にして、低い表示領域に収める */
   .player .result-thumb,
   .result-next {
+    bottom: 1.5rem;
+  }
+
+  .result .score-bar {
+    right: 0.5rem;
     bottom: 0.5rem;
+    left: 0.5rem;
   }
 
   .player .result-thumb {
@@ -1366,7 +1793,7 @@ a.player > span {
 
   .start {
     position: sticky;
-    bottom: 0;
+    bottom: var(--footer-height, 0px);
     gap: 0.375rem;
     padding: 0.5rem 0 0.75rem;
     background: var(--bg);
@@ -1376,10 +1803,6 @@ a.player > span {
 
   .breakdown img {
     width: 88px;
-  }
-
-  .tagline {
-    font-size: min(0.9375rem, 3.9vw);
   }
 
   .search-row {
