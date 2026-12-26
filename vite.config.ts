@@ -2,6 +2,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { Marked, type Tokens, type TokenizerAndRendererExtension } from 'marked'
 import markedFootnote from 'marked-footnote'
+import { dummyApi } from './dummy/plugin.ts'
 
 type BoxToken = Tokens.Generic & { titleTokens: Tokens.Generic[]; tokens: Tokens.Generic[] }
 
@@ -67,8 +68,10 @@ function plicyConfig(mode: string) {
 
 export default defineConfig(({ mode }) => ({
   ...(mode === 'plicy' && plicyConfig(mode)),
-  plugins: [markdownPages(), react()],
+  plugins: [markdownPages(), react(), mode === 'dummy' && dummyApi()],
   server: {
+    // ブラウザに保存した履歴や設定が通常の開発と混ざらないよう、ポートを分ける
+    port: mode === 'dummy' ? 5174 : 5173,
     proxy: { '/api': 'http://127.0.0.1:8788' },
   },
 }))

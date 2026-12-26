@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:dummy": "vite --mode dummy",
     "dev:api": "wrangler pages dev public --port 8788 --kv CACHE --d1 DB",
     "build": "tsc -b && vite build",
     "build:plicy": "tsc -b && vite build --mode plicy",
