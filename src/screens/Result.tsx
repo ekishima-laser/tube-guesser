@@ -76,7 +76,8 @@ export function Result({ channel, game, settings, answers, onRetry, onSettings, 
               Xに投稿
             </a>
           </li>
-          {'share' in navigator && (
+          {/* 埋め込み先で共有が禁止されているときも出さない */}
+          {navigator.canShare?.({ text, url }) && (
             <li>
               <button
                 type="button"

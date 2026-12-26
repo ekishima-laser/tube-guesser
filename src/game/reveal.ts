@@ -1,3 +1,5 @@
+import { PLICY } from '../platform.ts'
+
 /** 出題動画のうち、見えている情報 */
 export type Reveal = {
   /** 0: なし、1: モザイクをかけたサムネイル、2: サムネイル、3: 埋め込みプレーヤー */
@@ -20,6 +22,9 @@ const INITIAL_TITLE = 5
 const THUMBNAIL_STEP_LOSS = 100
 /** 埋め込みプレーヤーを開く減点 */
 const PLAYER_LOSS = 200
+
+/** 開ける最後の段階。PLiCyではiframeで外部の内容を表示できないため、サムネイルまでにする */
+export const LAST_MEDIA: Media = PLICY ? THUMBNAIL : PLAYER
 
 /** media の段階から次の段階へ開くときの減点 */
 export const nextMediaLoss = (media: Media) => (media < THUMBNAIL ? THUMBNAIL_STEP_LOSS : PLAYER_LOSS)

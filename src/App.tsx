@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Channel, Video } from '../shared/types.ts'
 import { createGame, type Answer, type Game } from './game/game.ts'
 import { loadSettings, saveSettings, settingsFromQuery, type Settings } from './game/settings.ts'
+import { pageParams, pushPath } from './platform.ts'
 import { saveRecent } from './recent.ts'
 import { GameScreen } from './screens/GameScreen.tsx'
 import { Home } from './screens/Home.tsx'
@@ -18,12 +19,12 @@ type Screen =
 
 const homeFromUrl = (): Screen => ({
   name: 'home',
-  query: new URLSearchParams(location.search).get('c') ?? '',
+  query: pageParams().get('c') ?? '',
 })
 
 /** 共有リンクに出題設定があれば、それを保存して使う */
 function settingsOnLoad(): Settings {
-  const shared = settingsFromQuery(new URLSearchParams(location.search))
+  const shared = settingsFromQuery(pageParams())
   if (!shared) return loadSettings()
   saveSettings(shared)
   return shared
@@ -63,11 +64,11 @@ function App() {
   }, [screen.name])
 
   const goHome = () => {
-    history.pushState(null, '', '/')
+    pushPath('/')
     setScreen({ name: 'home', query: '' })
   }
   const choose = (channel: Channel) => {
-    history.pushState(null, '', channelPath(channel))
+    pushPath(channelPath(channel))
     saveRecent(channel)
     setScreen({ name: 'setup', channel })
   }

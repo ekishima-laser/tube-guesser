@@ -6,6 +6,7 @@ import type {
   ChannelVideos,
   MoreVideos,
 } from '../shared/types.ts'
+import { siteUrl } from './platform.ts'
 
 const MESSAGES: Record<Exclude<ApiErrorCode, 'quota_exceeded'>, string> = {
   invalid_input: '@ハンドル、チャンネルのURL、動画のURLのどれかを入力してください。',
@@ -25,7 +26,7 @@ function messageOf(code: ApiErrorCode): string {
 async function get<T>(path: string, signal: AbortSignal): Promise<T> {
   let code: ApiErrorCode = 'upstream_error'
   try {
-    const response = await fetch(path, { signal })
+    const response = await fetch(siteUrl(path), { signal })
     if (response.ok) return (await response.json()) as T
     code = ((await response.json()) as ApiError).error
   } catch (error) {

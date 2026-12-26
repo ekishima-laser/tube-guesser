@@ -1,6 +1,7 @@
 import type { Channel } from '../shared/types.ts'
+import { storageKey } from './platform.ts'
 
-const KEY = 'recent-channels'
+const KEY = storageKey('recent-channels')
 const LIMIT = 8
 /** YouTube APIの規約上、30日を超えて保存できない */
 const KEEP_FOR = 30 * 24 * 60 * 60 * 1000

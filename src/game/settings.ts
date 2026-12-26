@@ -1,4 +1,5 @@
 import type { VideoType } from '../../shared/types.ts'
+import { storageKey } from '../platform.ts'
 
 export type Bias = 'even' | 'recent' | 'old'
 
@@ -58,7 +59,7 @@ export const DEFAULT_SETTINGS: Settings = {
   trial: false,
 }
 
-const KEY = 'settings'
+const KEY = storageKey('settings')
 const COUNTS: QuestionCount[] = [5, 10, 20, 'all']
 const BIASES: Bias[] = ['even', 'recent', 'old']
 const ORDERS: Order[] = ['random', 'oldest', 'newest']

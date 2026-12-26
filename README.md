@@ -39,6 +39,19 @@ npm run dev       # 画面 http://localhost:5173
 | `npm run lint` | 静的解析 |
 | `npm test` | テスト |
 
+### PLiCy版
+
+ゲーム投稿サイト [PLiCy](https://plicy.net/) 向けに、埋め込みプレーヤーのない版をビルドできる。APIは自サイトのものを使うため、先に自サイトを公開しておく。
+
+1. 自サイトのURLを `.env.plicy` に書く（Gitには含めない）。
+
+   ```
+   VITE_SITE_ORIGIN=https://<自サイトのドメイン>
+   ```
+
+2. `npm run build:plicy` を実行する。
+3. `dist-plicy` の中身（`index.html` が一番上の階層）をZIPにまとめ、PLiCyに投稿する。
+
 ## ドキュメント
 
 - [docs/spec.md](docs/spec.md): 仕様

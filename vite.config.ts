@@ -1,6 +1,6 @@
 import react from '@vitejs/plugin-react'
 import { marked } from 'marked'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 
 /** content/*.md を { title, html } として読み込む。題名は最初の「# 見出し」 */
 function markdownPages(): Plugin {
@@ -18,9 +18,19 @@ function markdownPages(): Plugin {
   }
 }
 
-export default defineConfig({
+/** PLiCy版のビルドの設定。自サイトのURLが要る */
+function plicyConfig(mode: string) {
+  const origin = loadEnv(mode, process.cwd()).VITE_SITE_ORIGIN
+  if (!URL.canParse(origin) || new URL(origin).protocol !== 'https:') {
+    throw new Error('.env.plicy に VITE_SITE_ORIGIN=https://<自サイトのドメイン> を書いてください。')
+  }
+  return { base: './', build: { outDir: 'dist-plicy' } }
+}
+
+export default defineConfig(({ mode }) => ({
+  ...(mode === 'plicy' && plicyConfig(mode)),
   plugins: [markdownPages(), react()],
   server: {
     proxy: { '/api': 'http://127.0.0.1:8788' },
   },
-})
+}))

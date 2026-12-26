@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { Channel } from '../../shared/types.ts'
 import { fetchChannel } from '../api.ts'
+import { siteUrl } from '../platform.ts'
 import { loadRecent, removeRecent } from '../recent.ts'
 import { ChannelLabel } from './ChannelLabel.tsx'
 import { CloseIcon, SearchIcon } from './icons.tsx'
@@ -67,11 +68,11 @@ export function Home({ initialQuery, onChoose }: Props) {
           </div>
           <p className="hint">動画のURLを貼り付けると、その動画のチャンネルで遊べます。</p>
           <p className="hint">
-            <a href="/terms" target="_blank">
+            <a href={siteUrl('/terms')} target="_blank">
               利用規約
             </a>
             と
-            <a href="/privacy" target="_blank">
+            <a href={siteUrl('/privacy')} target="_blank">
               プライバシーポリシー
             </a>
             に同意のうえ、ご利用ください。

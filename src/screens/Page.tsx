@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { assetUrl, siteUrl } from '../platform.ts'
 import { YouTubeLogo } from './YouTubeLogo.tsx'
 
 type Props = {
@@ -32,7 +33,7 @@ export function Page({ onLogo, headerEnd, game, wide, faceSpace, children }: Pro
       <header className="site-header" ref={headerRef}>
         <a
           className="logo"
-          href="/"
+          href={import.meta.env.BASE_URL}
           onClick={
             onLogo &&
             ((event) => {
@@ -41,7 +42,7 @@ export function Page({ onLogo, headerEnd, game, wide, faceSpace, children }: Pro
             })
           }
         >
-          <img src="/logo.svg" alt="つべげっさー" width="100" height="40" />
+          <img src={assetUrl('logo.svg')} alt="つべげっさー" width="100" height="40" />
         </a>
         {headerEnd}
       </header>
@@ -50,16 +51,16 @@ export function Page({ onLogo, headerEnd, game, wide, faceSpace, children }: Pro
         <YouTubeLogo />
         <p>当サイトはYouTubeの公式サービスではありません。</p>
         <nav>
-          <a href="/terms" target="_blank">
+          <a href={siteUrl('/terms')} target="_blank">
             利用規約
           </a>
-          <a href="/privacy" target="_blank">
+          <a href={siteUrl('/privacy')} target="_blank">
             プライバシーポリシー
           </a>
-          <a href="/streaming" target="_blank">
+          <a href={siteUrl('/streaming')} target="_blank">
             配信・動画で利用したい方へ
           </a>
-          <a href="/similar-sites" target="_blank">
+          <a href={siteUrl('/similar-sites')} target="_blank">
             このサイトをパクりたい方へ
           </a>
         </nav>
