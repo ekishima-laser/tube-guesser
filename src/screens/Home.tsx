@@ -66,7 +66,7 @@ export function Home({ initialQuery, onChoose }: Props) {
               探す
             </button>
           </div>
-          <p className="hint">動画のURLを貼り付けると、その動画のチャンネルで遊べます。</p>
+          <p className="hint">動画やチャンネルのURLを貼り付けてチャンネルを探します。</p>
           <p className="hint">
             <a href={siteUrl('/terms')} target="_blank">
               利用規約
