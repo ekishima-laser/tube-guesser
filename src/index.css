@@ -269,9 +269,43 @@ main h2 {
 }
 
 /* 最後の段落は制定日などなので、薄く表示する */
-.legal > p:last-child {
+.legal > p:last-of-type {
   margin-top: 2rem;
   color: var(--muted);
+}
+
+.legal .box {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+.legal .box > * + * {
+  margin-top: 0.5rem;
+}
+
+.legal .box-title {
+  font-weight: bold;
+  color: var(--accent);
+}
+
+.legal .footnotes {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid color-mix(in srgb, var(--muted) 40%, transparent);
+  font-size: 0.875rem;
+}
+
+.legal .footnotes ol {
+  padding-left: 1.25rem;
+  list-style: decimal;
+}
+
+/* 脚注へ飛んだとき、固定ヘッダーに隠れないようにする */
+.legal [id^='footnote'] {
+  scroll-margin-top: 5rem;
 }
 
 .notice.error {

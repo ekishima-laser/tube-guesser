@@ -1,8 +1,46 @@
 import react from '@vitejs/plugin-react'
-import { marked } from 'marked'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
+import { Marked, type Tokens, type TokenizerAndRendererExtension } from 'marked'
+import markedFootnote from 'marked-footnote'
 
-/** content/*.md を { title, html } として読み込む。題名は最初の「# 見出し」 */
+type BoxToken = Tokens.Generic & { titleTokens: Tokens.Generic[]; tokens: Tokens.Generic[] }
+
+/** 「::: タイトル」から「:::」までを、枠で囲んだ領域にする */
+const box: TokenizerAndRendererExtension = {
+  name: 'box',
+  level: 'block',
+  start: (src) => /^:::/m.exec(src)?.index,
+  tokenizer(src) {
+    const match = /^:::[^\S\n]*(.*)\n([\s\S]*?)\n:::[^\S\n]*(?:\n|$)/.exec(src)
+    if (!match) return
+    const token: BoxToken = {
+      type: 'box',
+      raw: match[0],
+      titleTokens: this.lexer.inlineTokens(match[1].trim()),
+      tokens: [],
+    }
+    this.lexer.blockTokens(match[2], token.tokens)
+    return token
+  },
+  renderer(token) {
+    const { titleTokens, tokens } = token as BoxToken
+    const title = titleTokens.length
+      ? `<p class="box-title">${this.parser.parseInline(titleTokens)}</p>`
+      : ''
+    return `<div class="box">${title}${this.parser.parse(tokens)}</div>\n`
+  },
+}
+
+const marked = new Marked().use(
+  { extensions: [box] },
+  markedFootnote({
+    description: '脚注',
+    headingClass: 'visually-hidden',
+    backRefLabel: '本文の脚注{0}に戻る',
+  }),
+)
+
+/** content/*.md を { title, html } として読み込む。題名は最初の「# 見出し」。脚注（[^1]）と枠（::: タイトル 〜 :::）が使える */
 function markdownPages(): Plugin {
   return {
     name: 'markdown-pages',
@@ -11,8 +49,8 @@ function markdownPages(): Plugin {
       const title = /^# (.+)$/m.exec(code)?.[1].trim() ?? ''
       const html = marked
         .parse(code, { async: false })
-        // リンクはすべて新しいタブで開く
-        .replaceAll('<a href=', '<a target="_blank" rel="noreferrer" href=')
+        // ページ内の脚注以外のリンクは新しいタブで開く
+        .replace(/<a (?=[^>]*href="(?!#))/g, '<a target="_blank" rel="noreferrer" ')
       return { code: `export default ${JSON.stringify({ title, html })}`, map: null }
     },
   }
