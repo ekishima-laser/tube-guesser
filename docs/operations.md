@@ -2,7 +2,7 @@
 
 ## 公開
 
-Cloudflare Pages で公開する。KV・D1・環境変数は [wrangler.jsonc](../wrangler.jsonc) で管理する。
+Cloudflare Pages で公開する。KVとD1の設定は [wrangler.jsonc](../wrangler.jsonc) で管理する。
 
 ### 初回の準備
 
@@ -41,8 +41,15 @@ Cloudflare Pages で公開する。KV・D1・環境変数は [wrangler.jsonc](..
 ## チャンネルの除外
 
 1. 依頼されたチャンネルの概要欄に「TubeGuesser削除依頼申請中」とあることを確認する。
-2. チャンネルIDを [wrangler.jsonc](../wrangler.jsonc) の `BLOCKED_CHANNELS`（カンマ区切り）に追加し、`main` にプッシュする。
-3. 保存データを削除する。
+2. チャンネルIDを `.dev.vars` の `BLOCKED_CHANNELS`（カンマ区切り）に追加する。登録済みのシークレットの値は見られないため、このファイルを控えとして使う。
+3. `BLOCKED_CHANNELS` の値全体（すべてのチャンネルID）を、シークレットとして登録する。前の値は上書きされる。
+
+   ```powershell
+   npx wrangler pages secret put BLOCKED_CHANNELS --project-name tube-guesser
+   ```
+
+4. Cloudflare のダッシュボードのデプロイ一覧から、最新のデプロイを再試行する。
+5. 保存データを削除する。
 
    ```powershell
    npx wrangler kv key delete --binding CACHE --remote "channel:<チャンネルID>"

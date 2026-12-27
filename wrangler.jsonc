@@ -15,9 +15,5 @@
       "database_name": "tube-guesser",
       "database_id": "24a23f0b-39a5-4dbb-9c93-75fd56be6092"
     }
-  ],
-  "vars": {
-    // 遊べなくするチャンネルのID（カンマ区切り）。docs/operations.md の「チャンネルの除外」を参照
-    "BLOCKED_CHANNELS": ""
-  }
+  ]
 }
