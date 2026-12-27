@@ -1,13 +1,11 @@
+import { pageHtml, type MarkdownPage } from '../pages.ts'
 import { Page } from './Page.tsx'
 
-export type MarkdownPage = { title: string; html: string }
-
-/** content/*.md の文章を表示するページ。{{origin}} はサイトのURLに置き換える */
+/** content/*.md の文章を表示するページ */
 export function Legal({ page }: { page: MarkdownPage }) {
-  const html = page.html.replaceAll('{{origin}}', location.origin)
   return (
     <Page>
-      <article className="legal" dangerouslySetInnerHTML={{ __html: html }} />
+      <article className="legal" dangerouslySetInnerHTML={{ __html: pageHtml(page) }} />
     </Page>
   )
 }

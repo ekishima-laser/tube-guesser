@@ -4,17 +4,27 @@ import { formatDate } from '../format.ts'
 import { thumbnailUrl } from '../thumbnail.ts'
 
 type ModalProps = {
-  labelledBy: string
+  className?: string
+  /** 題名の要素のid。題名の要素がなければ label で渡す */
+  labelledBy?: string
+  label?: string
   describedBy?: string
   onCancel: () => void
   children: ReactNode
 }
 
 /**
- * 開いたらすぐ表示する確認ダイアログ。Esc・背景・中の form[method=dialog] のボタンで閉じ、
+ * 開いたらすぐ表示するダイアログ。Esc・背景・中の form[method=dialog] のボタンで閉じ、
  * onCancel を呼ぶ
  */
-function Modal({ labelledBy, describedBy, onCancel, children }: ModalProps) {
+export function Modal({
+  className = 'confirm',
+  labelledBy,
+  label,
+  describedBy,
+  onCancel,
+  children,
+}: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     ref.current?.showModal()
@@ -22,8 +32,9 @@ function Modal({ labelledBy, describedBy, onCancel, children }: ModalProps) {
   return (
     <dialog
       ref={ref}
-      className="confirm"
+      className={className}
       aria-labelledby={labelledBy}
+      aria-label={label}
       aria-describedby={describedBy}
       onClose={onCancel}
       onClick={(event) => event.target === ref.current && ref.current.close()}

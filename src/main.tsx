@@ -1,22 +1,21 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import privacy from '../content/privacy.md'
-import similarSites from '../content/similar-sites.md'
-import streaming from '../content/streaming.md'
-import terms from '../content/terms.md'
 import './index.css'
 import App from './App.tsx'
-import { Legal, type MarkdownPage } from './screens/Legal.tsx'
-
-/** フッターからリンクする文章のページ。文章は content/ のファイルで編集する */
-const PAGES: Record<string, MarkdownPage> = {
-  '/terms': terms,
-  '/privacy': privacy,
-  '/streaming': streaming,
-  '/similar-sites': similarSites,
-}
+import { PAGES } from './pages.ts'
+import { PLICY } from './platform.ts'
+import { Legal } from './screens/Legal.tsx'
+import { PlicyLinks } from './screens/PlicyLinks.tsx'
 
 function selectPage() {
+  if (PLICY) {
+    return (
+      <>
+        <App />
+        <PlicyLinks />
+      </>
+    )
+  }
   const page = PAGES[location.pathname.replace(/\/$/, '')]
   if (!page) return <App />
   document.title = `${page.title} | ${document.title}`

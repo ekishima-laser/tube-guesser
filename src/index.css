@@ -1327,7 +1327,8 @@ a.player > span {
   color: var(--ink);
 }
 
-.confirm::backdrop {
+.confirm::backdrop,
+.page-dialog::backdrop {
   background: rgb(0 0 0 / 0.55);
 }
 
@@ -1357,6 +1358,38 @@ a.player > span {
 
 .confirm .actions {
   justify-content: flex-end;
+}
+
+.url-field {
+  width: 100%;
+  margin-bottom: 1.25rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+
+/* PLiCy版で、利用規約などのページをゲームに重ねて表示するダイアログ */
+.page-dialog {
+  width: min(100% - 2rem, 760px);
+  max-height: calc(100% - 2rem);
+  padding: 0 1.25rem 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  overscroll-behavior: contain;
+}
+
+.page-dialog-bar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  justify-content: flex-end;
+  padding: 0.75rem 0;
+  background: var(--surface);
 }
 
 /* 結果・設定画面。PCでは、画面の幅の20〜40%に左の列、40〜80%に右の列を置く */
