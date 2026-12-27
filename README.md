@@ -78,12 +78,12 @@ npm run dev:dummy   # http://localhost:5174
    ```
 
 2. `npm run build:plicy` を実行する。
-3. `dist-plicy` の中身（`index.html` が一番上の階層）をZIPにまとめ、PLiCyに投稿する。
+3. `dist-plicy` の中身（`index.html` が一番上の階層）をZIPにまとめ、PLiCyに投稿する。更新の手順は [docs/operations.md](docs/operations.md#plicy版の更新) を参照。
 
 ## ドキュメント
 
 - [docs/spec.md](docs/spec.md): 仕様
-- [docs/operations.md](docs/operations.md): 運用（公開の手順、チャンネルの除外など）
+- [docs/operations.md](docs/operations.md): 運用（公開・更新の手順、使用量の確認、チャンネルの除外）
 - [content/](content/): 利用規約などのページの文章
 
 ## 類似サイトの作成
