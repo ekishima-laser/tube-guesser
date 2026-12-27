@@ -89,3 +89,11 @@ npm run dev:dummy   # http://localhost:5174
 ## 類似サイトの作成
 
 同じ仕組みのゲームは、許可や連絡なしに作れる。ただし「つべげっさー」の名前は使えない。詳しくは [類似サイトの作成について](content/similar-sites.md) を参照。
+
+## ライセンス
+
+コードは [MITライセンス](LICENSE) で利用できる。次のものは対象外。
+
+- つべげっさーのロゴとアイコン（`design/`、`public/` の `logo.svg`・`favicon.svg`・`apple-touch-icon.png`）
+- サイトに載せる文章（`content/`）
+- YouTubeのロゴ（`public/youtube/`。権利はGoogleにある）
