@@ -49,7 +49,7 @@ export function Page({ onLogo, headerEnd, game, wide, faceSpace, children }: Pro
       <main>{children}</main>
       <footer className="site-footer" ref={footerRef}>
         <YouTubeLogo />
-        <p>当サイトはYouTubeの公式サービスではありません。</p>
+        <p>このゲームはYouTubeの公式サービスではありません。</p>
         <nav>
           <a href={siteUrl('/terms')} target="_blank">
             利用規約
@@ -61,7 +61,7 @@ export function Page({ onLogo, headerEnd, game, wide, faceSpace, children }: Pro
             配信・動画で利用したい方へ
           </a>
           <a href={siteUrl('/similar-sites')} target="_blank">
-            このサイトをパクりたい方へ
+            このゲームをパクりたい方へ
           </a>
         </nav>
       </footer>
