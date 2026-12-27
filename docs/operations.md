@@ -12,7 +12,7 @@ Cloudflare Pages で公開する。KV・D1・環境変数は [wrangler.jsonc](..
    npx wrangler login
    ```
 
-2. KVとD1を作り、表示されたIDを [wrangler.jsonc](../wrangler.jsonc) の `REPLACE_WITH_KV_NAMESPACE_ID` と `REPLACE_WITH_D1_DATABASE_ID` にそれぞれ設定して、`main` にプッシュする。D1の表は、最初に使用量を記録するときに自動で作られる。
+2. KVとD1を作り、表示されたIDを [wrangler.jsonc](../wrangler.jsonc) の `kv_namespaces` の `id` と `d1_databases` の `database_id` にそれぞれ設定して、`main` にプッシュする。D1の表は、最初に使用量を記録するときに自動で作られる。
 
    ```powershell
    npx wrangler kv namespace create CACHE

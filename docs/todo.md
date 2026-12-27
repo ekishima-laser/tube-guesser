@@ -2,8 +2,7 @@
 
 ## 自サイトの公開
 
-- [ ] [公開の手順](operations.md#公開)に従い、KVとD1を作って `wrangler.jsonc` に実際のIDを設定する。
-- [ ] `deploy-config` ブランチを `main` に取り込む。
+- [ ] [公開の手順](operations.md#公開)に従い、Pagesのプロジェクトを作ってリポジトリを接続する。
 - [ ] 本番用のAPIキーを登録する。
 
 ## GitHubリポジトリの公開

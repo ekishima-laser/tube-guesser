@@ -6,16 +6,14 @@
   "kv_namespaces": [
     {
       "binding": "CACHE",
-      // `npx wrangler kv namespace create CACHE` で表示された id に置き換える
-      "id": "REPLACE_WITH_KV_NAMESPACE_ID"
+      "id": "f1d64fad0be2481faa42e165586f950c"
     }
   ],
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "tube-guesser",
-      // `npx wrangler d1 create tube-guesser` で表示された database_id に置き換える
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID"
+      "database_id": "24a23f0b-39a5-4dbb-9c93-75fd56be6092"
     }
   ],
   "vars": {
