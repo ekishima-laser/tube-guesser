@@ -10,7 +10,7 @@ import {
 } from './collect.ts'
 import type { ChannelInput } from './input.ts'
 import { hasRoom, type Usage } from './quota.ts'
-import { YouTubeError, type YouTube } from './youtube.ts'
+import { LimitError, YouTubeError, type YouTube } from './youtube.ts'
 
 const MINUTE = 60 * 1000
 const DAY = 24 * 60 * MINUTE
@@ -176,6 +176,10 @@ export async function extendChannelVideos(
   if (!record) return NOTHING
   if (lacksDetails(record)) {
     const videos = await addDetails(youtube, record.videos, record.limit, { calls: MAX_CALLS })
+    // 1本も補えなかったときは保存しない。すぐにはやり直さない
+    if (videos.every((video, i) => video === record.videos[i])) {
+      return { videos: playable(record), more: false }
+    }
     const completed: ChannelRecord = { ...record, videos }
     await save(store, recordKey(id), JSON.stringify(completed), record.createdAt, now)
     // 上限まで呼んでも補えなかったのは失敗したときなので、すぐにはやり直さない
@@ -206,6 +210,8 @@ export async function extendChannelVideos(
     await save(store, recordKey(id), JSON.stringify(extended), record.createdAt, now)
     return { videos: extended.videos, more: lacksDetails(extended) }
   } catch (error) {
+    // 利用者の上限に達しただけなので、ほかの利用者が増やせるようにしておく
+    if (error instanceof LimitError) return NOTHING
     console.error('extend failed', error instanceof Error ? error.message : error)
     const finished: ChannelRecord = { ...record, cursor: undefined }
     await save(store, recordKey(id), JSON.stringify(finished), record.createdAt, now)

@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest'
-import { hasRoom, recordUsage, type Usage } from './quota.ts'
+import { checkLimit, hasRoom, recordUsage, type Usage } from './quota.ts'
 
 /** 太平洋時間 2026-01-15 0時（リセット直後） */
 const RESET = Date.parse('2026-01-15T08:00:00Z')
@@ -31,4 +31,28 @@ test('使用量は太平洋時間の日付ごとに記録し、使っていな�
 
   await recordUsage(usage, 25, RESET - 1)
   expect(usage.add).toHaveBeenCalledWith('2026-01-14', 25)
+})
+
+const clientUsage = (total: number, client: number) => ({
+  ...usageOf(total),
+  getClient: async () => client,
+})
+
+test('1つのIPアドレスが1日に使えるのは500ユニットまでにする', async () => {
+  await expect(checkLimit(clientUsage(5000, 499), RESET)).resolves.toBeUndefined()
+  await expect(checkLimit(clientUsage(5000, 500), RESET)).rejects.toMatchObject({
+    code: 'client_limit',
+  })
+})
+
+test('全体のクォータを使い切ったら、APIを呼ばずに受付終了とする', async () => {
+  await expect(checkLimit(clientUsage(10_000, 0), RESET)).rejects.toMatchObject({
+    code: 'quota_exceeded',
+  })
+})
+
+test('使用量を読めなければ制限しない', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const usage = { ...clientUsage(0, 0), getClient: () => Promise.reject(new Error('down')) }
+  await expect(checkLimit(usage, RESET)).resolves.toBeUndefined()
 })

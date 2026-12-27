@@ -5,6 +5,9 @@ const ENDPOINT = 'https://www.googleapis.com/youtube/v3/'
 
 export class YouTubeError extends ServiceError {}
 
+/** 使用量の上限に達したため、APIを呼ばなかった */
+export class LimitError extends YouTubeError {}
+
 export type VideoPage = { videos: Video[]; nextPageToken?: string }
 
 export type YouTube = {
@@ -66,11 +69,14 @@ function toSeconds(duration: string): number {
   return ((days * 24 + hours) * 60 + minutes) * 60 + seconds
 }
 
-/** onCall は呼び出しのたびに呼ばれる。エラーになった呼び出しも1ユニット以上消費する */
-export function createYouTube(apiKey: string, onCall: () => void): YouTube {
+/**
+ * onCall は呼び出しの直前に呼ばれ、失敗するとAPIを呼ばない。
+ * エラーになった呼び出しも1ユニット以上消費する
+ */
+export function createYouTube(apiKey: string, onCall: () => void | Promise<void>): YouTube {
   /** 1回の呼び出しで1ユニット消費する。404は null を返す */
   async function call<T>(resource: string, params: Record<string, string>): Promise<T | null> {
-    onCall()
+    await onCall()
     const response = await fetch(`${ENDPOINT}${resource}?${new URLSearchParams(params)}`, {
       headers: { 'X-Goog-Api-Key': apiKey },
     })

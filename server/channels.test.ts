@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import type { Channel, Video, VideoDetails, VideoType } from '../shared/types.ts'
 import { extendChannelVideos, findChannel, getChannelVideos, type Store } from './channels.ts'
 import type { Usage } from './quota.ts'
-import { YouTubeError, type YouTube } from './youtube.ts'
+import { LimitError, YouTubeError, type YouTube } from './youtube.ts'
 
 const MINUTE = 60 * 1000
 const DAY = 24 * 60 * MINUTE
@@ -320,4 +320,33 @@ test('取得済みのチャンネルは、大文字小文字が違ってもAPI�
   const found = await findChannel(youtube, store, { kind: 'handle', value: '@EXAMPLE' })
   expect(found).toEqual(CHANNEL)
   expect(youtube.findChannel).not.toHaveBeenCalled()
+})
+
+test('利用者の上限に達したら、取得済みのチャンネルは保存データを返し、増やす余地も残す', async () => {
+  bigChannel()
+  await load()
+  const before = data.get(`channel:${ID}`)
+  const { listVideos } = youtube
+  youtube.listVideos = vi.fn(() => Promise.reject(new LimitError('client_limit', '')))
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+
+  expect(await extend(NOW + MINUTE)).toEqual(NOTHING)
+  expect((await load(NOW + 8 * DAY))!.videos).toHaveLength(1000)
+  expect(data.get(`channel:${ID}`)).toBe(before)
+
+  youtube.listVideos = listVideos
+  expect((await extend(NOW + MINUTE)).videos).toHaveLength(2000)
+})
+
+test('詳細を1本も補えなければ保存しない', async () => {
+  uploads.video = series('video', 10, NOW, DAY)
+  youtube.listDetails = vi.fn(() => Promise.reject(new LimitError('client_limit', '')))
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  await load()
+  vi.mocked(store.put).mockClear()
+
+  const { videos, more } = await extend(NOW + MINUTE)
+  expect(videos).toHaveLength(10)
+  expect(more).toBe(false)
+  expect(store.put).not.toHaveBeenCalled()
 })

@@ -13,6 +13,8 @@ const MESSAGES: Record<Exclude<ApiErrorCode, 'quota_exceeded'>, string> = {
   custom_url: 'この形式のURLには対応していません。「@」で始まるハンドルを入力してください。',
   not_found: 'チャンネルが見つかりませんでした。',
   blocked: 'このチャンネルでは遊べません。',
+  client_limit:
+    '本日調べられるチャンネル数の上限に達しました。最近遊んだチャンネルなどは引き続き遊べます。',
   upstream_error: 'YouTubeからデータを取得できませんでした。少し待ってからもう一度お試しください。',
 }
 

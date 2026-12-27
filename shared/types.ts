@@ -50,6 +50,7 @@ export type ApiErrorCode =
   | 'not_found'
   | 'blocked'
   | 'quota_exceeded'
+  | 'client_limit'
   | 'upstream_error'
 
 export type ApiError = { error: ApiErrorCode }
