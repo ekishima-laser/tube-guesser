@@ -1,10 +1,5 @@
 # 残作業
 
-## GitHubリポジトリの公開
-
-- [ ] GitHubの設定で、リポジトリを公開にする。
-- [ ] 公開後、[content/similar-sites.md](../content/similar-sites.md) の「GitHubで公開しているつべげっさーのソース」にリポジトリへのリンクを付ける。
-
 ## PLiCy版の公開（自サイトの公開後）
 
 - [ ] PLiCyの利用規約の全文を読み、[プライバシーポリシー](../content/privacy.md)と照らし合わせる。
