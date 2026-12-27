@@ -19,11 +19,12 @@ Cloudflare Pages で公開する。KV・D1・環境変数は [wrangler.jsonc](..
    npx wrangler d1 create tube-guesser
    ```
 
-3. Cloudflare のダッシュボードで Pages のプロジェクトを作り、このリポジトリを接続する。
+3. Cloudflare のダッシュボードの「Workers & Pages」→「Create application」で、下の方にある Pages 用のリンクから Pages のプロジェクトを作り、このリポジトリを接続する。
    - プロジェクト名: `tube-guesser`
    - 本番ブランチ: `main`
    - ビルドコマンド: `npm run build`
    - ビルド出力ディレクトリ: `dist`
+   - ルートディレクトリ: 空欄
 4. 本番用のAPIキーを作り、使えるAPIを「YouTube Data API v3」だけに制限して、シークレットとして登録する。
 
    ```powershell
